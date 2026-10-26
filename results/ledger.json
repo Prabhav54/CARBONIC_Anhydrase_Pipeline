@@ -1,0 +1,111 @@
+{
+  "phase0_deployed_eval": {
+    "git_commit": "f0db9ad7f94872fff075504ad1d70f5fd37a341b-dirty",
+    "inputs": {
+      "artifacts/models/ensemble.npz": "f19cde39ad69d76eb392e9c186038aabed87320155f6e9260b341f494d679898",
+      "artifacts/test.csv": "36561ea1f71a0b8191fea2565949acec07d9f49831e0dce877540fc751213723",
+      "artifacts/train.csv": "79a04abc57672892814063e94e87a7d01cd6482bbd38821321d719986bc8a56e"
+    },
+    "notes": "Deployed 0.7 RF + 0.3 gated-network ensemble scored through the NumPy inference path on the saved molecule-grouped test split. R2 = 1 - SS_res/SS_tot on the test subset.",
+    "script": "analysis/phase0_reproduce_eval.py",
+    "seed": 42,
+    "timestamp_utc": "2026-10-26T13:37:53+00:00",
+    "values": {
+      "disagreements_with_shipped_metrics": [],
+      "n_features": 1028,
+      "n_test_molecules": 1908,
+      "n_test_rows": 6250,
+      "n_test_smiles_unparsed": 0,
+      "n_train_molecules": 7628,
+      "n_train_rows": 25003,
+      "overall": {
+        "mae": 0.4866,
+        "n_test": 6250,
+        "r2": 0.6705
+      },
+      "per_isoform": {
+        "CA I": {
+          "mae": 0.4615,
+          "n_test": 1497,
+          "r2": 0.6184
+        },
+        "CA II": {
+          "mae": 0.5063,
+          "n_test": 1680,
+          "r2": 0.6448
+        },
+        "CA III": {
+          "mae": 0.3758,
+          "n_test": 16,
+          "r2": 0.0591
+        },
+        "CA IV": {
+          "mae": 0.4957,
+          "n_test": 298,
+          "r2": 0.6536
+        },
+        "CA IX": {
+          "mae": 0.4804,
+          "n_test": 1217,
+          "r2": 0.6302
+        },
+        "CA VA": {
+          "mae": 0.5,
+          "n_test": 101,
+          "r2": 0.4571
+        },
+        "CA VB": {
+          "mae": 0.5099,
+          "n_test": 74,
+          "r2": 0.5365
+        },
+        "CA VI": {
+          "mae": 0.5499,
+          "n_test": 35,
+          "r2": 0.1645
+        },
+        "CA VII": {
+          "mae": 0.5466,
+          "n_test": 252,
+          "r2": 0.5731
+        },
+        "CA XII": {
+          "mae": 0.4764,
+          "n_test": 950,
+          "r2": 0.6216
+        },
+        "CA XIII": {
+          "mae": 0.4376,
+          "n_test": 20,
+          "r2": 0.7123
+        },
+        "CA XIV": {
+          "mae": 0.4982,
+          "n_test": 110,
+          "r2": 0.6584
+        }
+      },
+      "train_test_molecule_overlap": 0
+    }
+  },
+  "phase0_pytest": {
+    "git_commit": "f0db9ad7f94872fff075504ad1d70f5fd37a341b-dirty",
+    "inputs": {
+      "results/phase0_pytest.log": "55521914898ce2f329baf2d5b205c4a35db755422ab317654945a4d44179fd1e"
+    },
+    "notes": "Full suite under ~/ca-venv in WSL, including the slow docking and network-reaching tests. Log at results/phase0_pytest.log.",
+    "script": "pytest (recorded by analysis/ledger.py)",
+    "seed": null,
+    "timestamp_utc": "2026-10-26T13:45:46+00:00",
+    "values": {
+      "collected": 126,
+      "errors": 0,
+      "exit_code": 0,
+      "failed": 0,
+      "passed": 119,
+      "skip_reason": "tests/test_ligand_prep.py::test_atom_types_and_torsions_match_meeko, 7 parameterisations, importorskip('meeko', 'dev-only dependency')",
+      "skipped": 7,
+      "wall_seconds": 507.52
+    }
+  }
+}

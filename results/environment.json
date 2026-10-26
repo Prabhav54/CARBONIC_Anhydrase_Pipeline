@@ -1,0 +1,18 @@
+{
+  "git_commit": "f0db9ad7f94872fff075504ad1d70f5fd37a341b-dirty",
+  "packages": {
+    "joblib": "1.5.1",
+    "matplotlib": "3.11.2",
+    "numpy": "2.2.6",
+    "pandas": "3.0.6",
+    "rdkit": "2025.03.6",
+    "scipy": "1.18.1",
+    "sklearn": "1.8.0",
+    "tensorflow": "2.20.0",
+    "vina": "1.2.7"
+  },
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "python": "3.12.3 (main, Nov  6 2025, 13:44:16) [GCC 13.3.0]",
+  "python_executable": "/home/prabhav/ca-venv/bin/python",
+  "recorded_utc": "2026-10-26T13:39:30+00:00"
+}

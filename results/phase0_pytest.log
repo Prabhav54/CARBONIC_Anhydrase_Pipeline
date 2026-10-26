@@ -1,0 +1,166 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-8.4.1, pluggy-1.6.0 -- /home/prabhav/ca-venv/bin/python
+cachedir: .pytest_cache
+rootdir: /mnt/d/ML projects/CARBONIC_Anhydrase_Pipeline
+configfile: pytest.ini
+testpaths: tests
+collecting ... collected 126 items
+
+tests/test_app.py::test_parse_candidates_handles_names_and_blank_lines PASSED [  0%]
+tests/test_app.py::test_parse_candidates_keeps_commas_in_the_name_only PASSED [  1%]
+tests/test_app.py::test_ordinal_filter PASSED                            [  2%]
+tests/test_app.py::test_home_page_does_not_preselect_a_target PASSED     [  3%]
+tests/test_app.py::test_home_page_lists_every_isoform_and_says_whether_it_is_scored PASSED [  3%]
+tests/test_app.py::test_step_two_is_locked_until_a_structure_is_loaded PASSED [  4%]
+tests/test_app.py::test_structure_step_renders_the_target_and_its_context PASSED [  5%]
+tests/test_app.py::test_structure_step_requires_an_id PASSED             [  6%]
+tests/test_app.py::test_structure_step_shows_why_an_entry_was_rejected PASSED [  7%]
+tests/test_app.py::test_predict_requires_a_target PASSED                 [  7%]
+tests/test_app.py::test_predict_requires_at_least_one_candidate PASSED   [  8%]
+tests/test_app.py::test_predict_renders_scores_in_plain_language PASSED  [  9%]
+tests/test_app.py::test_candidates_and_known_inhibitors_are_comparable_on_one_axis PASSED [ 10%]
+tests/test_app.py::test_predict_withholds_the_score_when_the_isoform_is_not_scored PASSED [ 11%]
+tests/test_app.py::test_dock_requires_smiles PASSED                      [ 11%]
+tests/test_app.py::test_dock_reports_an_unusable_structure PASSED        [ 12%]
+tests/test_app.py::test_site_route_reports_a_rejection PASSED            [ 13%]
+tests/test_docking.py::test_redocking_acetazolamide_recovers_the_crystal_pose_in_3hs4 PASSED [ 14%]
+tests/test_docking.py::test_redocking_the_native_ligand_of_a_ca7_structure PASSED [ 15%]
+tests/test_docking.py::test_a_sulfonamide_coordinates_the_zinc_in_every_isoform[3HS4] PASSED [ 15%]
+tests/test_docking.py::test_a_sulfonamide_coordinates_the_zinc_in_every_isoform[1JCZ] PASSED [ 16%]
+tests/test_docking.py::test_a_sulfonamide_coordinates_the_zinc_in_every_isoform[3D0N] PASSED [ 17%]
+tests/test_docking.py::test_a_sulfonamide_coordinates_the_zinc_in_every_isoform[1ZNC] PASSED [ 18%]
+tests/test_docking.py::test_a_sulfonamide_coordinates_the_zinc_in_every_isoform[2CAB] PASSED [ 19%]
+tests/test_docking.py::test_poses_are_ranked_and_carry_their_site_and_contacts PASSED [ 19%]
+tests/test_docking.py::test_molecule_without_sulfonamide_reports_no_zinc_distance PASSED [ 20%]
+tests/test_docking.py::test_unsupported_element_reports_an_error PASSED  [ 21%]
+tests/test_docking.py::test_sulfonamide_contact_cutoff_is_a_real_coordination_distance PASSED [ 22%]
+tests/test_docking.py::test_maps_are_reused_rather_than_rebuilt PASSED   [ 23%]
+tests/test_ligand_prep.py::test_pdbqt_is_well_formed[acetazolamide] PASSED [ 23%]
+tests/test_ligand_prep.py::test_pdbqt_is_well_formed[methazolamide] PASSED [ 24%]
+tests/test_ligand_prep.py::test_pdbqt_is_well_formed[dorzolamide] PASSED [ 25%]
+tests/test_ligand_prep.py::test_pdbqt_is_well_formed[ethoxzolamide] PASSED [ 26%]
+tests/test_ligand_prep.py::test_pdbqt_is_well_formed[celecoxib] PASSED   [ 26%]
+tests/test_ligand_prep.py::test_pdbqt_is_well_formed[caffeine] PASSED    [ 27%]
+tests/test_ligand_prep.py::test_pdbqt_is_well_formed[aspirin] PASSED     [ 28%]
+tests/test_ligand_prep.py::test_atom_types_and_torsions_match_meeko[acetazolamide] SKIPPED [ 29%]
+tests/test_ligand_prep.py::test_atom_types_and_torsions_match_meeko[methazolamide] SKIPPED [ 30%]
+tests/test_ligand_prep.py::test_atom_types_and_torsions_match_meeko[dorzolamide] SKIPPED [ 30%]
+tests/test_ligand_prep.py::test_atom_types_and_torsions_match_meeko[ethoxzolamide] SKIPPED [ 31%]
+tests/test_ligand_prep.py::test_atom_types_and_torsions_match_meeko[celecoxib] SKIPPED [ 32%]
+tests/test_ligand_prep.py::test_atom_types_and_torsions_match_meeko[caffeine] SKIPPED [ 33%]
+tests/test_ligand_prep.py::test_atom_types_and_torsions_match_meeko[aspirin] SKIPPED [ 34%]
+tests/test_ligand_prep.py::test_sulfonamide_nitrogen_is_located PASSED   [ 34%]
+tests/test_ligand_prep.py::test_amide_bond_is_rigid PASSED               [ 35%]
+tests/test_ligand_prep.py::test_aromatic_and_polar_typing PASSED         [ 36%]
+tests/test_ligand_prep.py::test_salt_is_stripped_to_parent PASSED        [ 37%]
+tests/test_ligand_prep.py::test_unsupported_element_is_rejected PASSED   [ 38%]
+tests/test_ligand_prep.py::test_invalid_smiles_is_rejected PASSED        [ 38%]
+tests/test_ligand_prep.py::test_preparation_is_deterministic PASSED      [ 39%]
+tests/test_md_analysis.py::test_extract_receptor_keeps_one_chain_and_its_zinc PASSED [ 40%]
+tests/test_md_analysis.py::test_extract_receptor_picks_a_chain_for_a_multimer PASSED [ 41%]
+tests/test_md_analysis.py::test_extract_receptor_honours_an_explicit_chain PASSED [ 42%]
+tests/test_md_analysis.py::test_extract_receptor_rejects_a_structure_without_zinc PASSED [ 42%]
+tests/test_md_analysis.py::test_summarise_ignores_the_equilibration_window PASSED [ 43%]
+tests/test_md_analysis.py::test_summarise_reports_a_retained_zinc_contact PASSED [ 44%]
+tests/test_md_analysis.py::test_summarise_reports_a_lost_zinc_contact PASSED [ 45%]
+tests/test_md_analysis.py::test_summarise_without_a_zinc_distance PASSED [ 46%]
+tests/test_md_analysis.py::test_summarise_tracks_ligand_drift PASSED     [ 46%]
+tests/test_pose_io.py::test_every_heavy_atom_keeps_its_coordinates_and_element[CC(=O)Nc1nnc(s1)S(=O)(=O)N] PASSED [ 47%]
+tests/test_pose_io.py::test_every_heavy_atom_keeps_its_coordinates_and_element[CCN[C@H]1C[C@@H](C)S(=O)(=O)c2sc(cc12)S(N)(=O)=O] PASSED [ 48%]
+tests/test_pose_io.py::test_hydrogens_are_rebuilt PASSED                 [ 49%]
+tests/test_pose_io.py::test_bond_orders_and_formula_are_preserved PASSED [ 50%]
+tests/test_pose_io.py::test_sdf_round_trip_keeps_the_pose PASSED         [ 50%]
+tests/test_pose_io.py::test_missing_atoms_are_rejected PASSED            [ 51%]
+tests/test_pose_io.py::test_pdbqt_to_pdb_fixes_the_element_column PASSED [ 52%]
+tests/test_potency_model.py::test_feature_layout_is_fingerprint_then_protein PASSED [ 53%]
+tests/test_potency_model.py::test_fingerprints_shape_and_bits PASSED     [ 53%]
+tests/test_potency_model.py::test_invalid_smiles_are_dropped PASSED      [ 54%]
+tests/test_potency_model.py::test_a_wrong_feature_width_is_rejected PASSED [ 55%]
+tests/test_potency_model.py::test_predictions_are_in_a_plausible_pic50_range PASSED [ 56%]
+tests/test_potency_model.py::test_predictions_depend_on_the_isoform PASSED [ 57%]
+tests/test_potency_model.py::test_ensemble_is_the_documented_weighted_sum PASSED [ 57%]
+tests/test_potency_model.py::test_random_forest_matches_sklearn PASSED   [ 58%]
+tests/test_potency_model.py::test_lstm_matches_tensorflow PASSED         [ 59%]
+tests/test_potency_model.py::test_known_inhibitors_outrank_non_binders PASSED [ 60%]
+tests/test_potency_model.py::test_ranking_places_the_best_candidate_among_the_known_inhibitors PASSED [ 61%]
+tests/test_potency_model.py::test_ranking_is_withheld_when_there_is_nothing_to_compare PASSED [ 61%]
+tests/test_rcsb.py::test_normalise_accepts_valid_ids[3hs4-3HS4] PASSED   [ 62%]
+tests/test_rcsb.py::test_normalise_accepts_valid_ids[ 5fl6 -5FL6] PASSED [ 63%]
+tests/test_rcsb.py::test_normalise_accepts_valid_ids[1CA2-1CA2] PASSED   [ 64%]
+tests/test_rcsb.py::test_normalise_rejects_malformed_ids[] PASSED        [ 65%]
+tests/test_rcsb.py::test_normalise_rejects_malformed_ids[ABC] PASSED     [ 65%]
+tests/test_rcsb.py::test_normalise_rejects_malformed_ids[ABCD] PASSED    [ 66%]
+tests/test_rcsb.py::test_normalise_rejects_malformed_ids[12345] PASSED   [ 67%]
+tests/test_rcsb.py::test_normalise_rejects_malformed_ids[3HS!] PASSED    [ 68%]
+tests/test_rcsb.py::test_normalise_rejects_malformed_ids[None] PASSED    [ 69%]
+tests/test_rcsb.py::test_isoform_table_covers_the_twelve_catalytic_isoforms PASSED [ 69%]
+tests/test_rcsb.py::test_acatalytic_isoforms_are_not_offered PASSED      [ 70%]
+tests/test_rcsb.py::test_structures_resolve_to_the_right_isoform[3HS4-CA II] PASSED [ 71%]
+tests/test_rcsb.py::test_structures_resolve_to_the_right_isoform[2CAB-CA I] PASSED [ 72%]
+tests/test_rcsb.py::test_structures_resolve_to_the_right_isoform[5FL6-CA IX] PASSED [ 73%]
+tests/test_rcsb.py::test_structures_resolve_to_the_right_isoform[1JCZ-CA XII] PASSED [ 73%]
+tests/test_rcsb.py::test_structures_resolve_to_the_right_isoform[3D0N-CA XIII] PASSED [ 74%]
+tests/test_rcsb.py::test_structures_resolve_to_the_right_isoform[1ZNC-CA IV] PASSED [ 75%]
+tests/test_rcsb.py::test_structures_resolve_to_the_right_isoform[3MDZ-CA VII] PASSED [ 76%]
+tests/test_rcsb.py::test_a_non_carbonic_anhydrase_is_rejected_with_its_real_identity PASSED [ 76%]
+tests/test_rcsb.py::test_a_nonexistent_entry_is_rejected PASSED          [ 77%]
+tests/test_rcsb.py::test_the_cocrystal_ligand_is_the_real_one_not_a_buffer PASSED [ 78%]
+tests/test_rcsb.py::test_coordinates_are_cached_after_the_first_download PASSED [ 79%]
+tests/test_rcsb.py::test_chembl_targets_differ_between_isoforms PASSED   [ 80%]
+tests/test_rcsb.py::test_known_inhibitors_are_isoform_specific_and_carry_provenance PASSED [ 80%]
+tests/test_receptor_prep.py::test_the_site_is_the_textbook_ca2_active_site PASSED [ 81%]
+tests/test_receptor_prep.py::test_the_box_is_centred_on_the_zinc PASSED  [ 82%]
+tests/test_receptor_prep.py::test_every_isoform_yields_three_coordinating_histidines[3HS4] PASSED [ 83%]
+tests/test_receptor_prep.py::test_every_isoform_yields_three_coordinating_histidines[2CAB] PASSED [ 84%]
+tests/test_receptor_prep.py::test_every_isoform_yields_three_coordinating_histidines[5FL6] PASSED [ 84%]
+tests/test_receptor_prep.py::test_every_isoform_yields_three_coordinating_histidines[1JCZ] PASSED [ 85%]
+tests/test_receptor_prep.py::test_every_isoform_yields_three_coordinating_histidines[3D0N] PASSED [ 86%]
+tests/test_receptor_prep.py::test_every_isoform_yields_three_coordinating_histidines[1ZNC] PASSED [ 87%]
+tests/test_receptor_prep.py::test_every_isoform_yields_three_coordinating_histidines[3MDZ] PASSED [ 88%]
+tests/test_receptor_prep.py::test_a_non_carbonic_anhydrase_has_no_site PASSED [ 88%]
+tests/test_receptor_prep.py::test_the_receptor_is_typed_and_charged_for_autodock PASSED [ 89%]
+tests/test_receptor_prep.py::test_the_receptor_keeps_exactly_one_uncharged_zinc PASSED [ 90%]
+tests/test_receptor_prep.py::test_the_net_charge_is_physically_plausible PASSED [ 91%]
+tests/test_receptor_prep.py::test_no_hydrogen_is_left_sitting_on_the_zinc PASSED [ 92%]
+tests/test_receptor_prep.py::test_residues_with_insertion_codes_keep_a_numeric_sequence_column[1ZNC] PASSED [ 92%]
+tests/test_receptor_prep.py::test_residues_with_insertion_codes_keep_a_numeric_sequence_column[1JCZ] PASSED [ 93%]
+tests/test_receptor_prep.py::test_residues_with_insertion_codes_keep_a_numeric_sequence_column[3D0N] PASSED [ 94%]
+tests/test_structure_view.py::test_every_isoform_has_therapeutic_context PASSED [ 95%]
+tests/test_structure_view.py::test_lipinski_detail_reports_each_rule_with_its_limit PASSED [ 96%]
+tests/test_structure_view.py::test_lipinski_flags_the_rule_that_failed PASSED [ 96%]
+tests/test_structure_view.py::test_build_assembles_the_panel_for_a_ca2_structure PASSED [ 97%]
+tests/test_structure_view.py::test_uniprot_disease_annotations_are_only_claimed_where_they_exist PASSED [ 98%]
+tests/test_structure_view.py::test_a_non_carbonic_anhydrase_is_rejected PASSED [ 99%]
+tests/test_structure_view.py::test_json_form_is_serialisable_and_carries_the_site PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../../home/prabhav/ca-venv/lib/python3.12/site-packages/_pytest/cacheprovider.py:475
+  /home/prabhav/ca-venv/lib/python3.12/site-packages/_pytest/cacheprovider.py:475: PytestCacheWarning: cache could not write path /mnt/d/ML projects/CARBONIC_Anhydrase_Pipeline/.pytest_cache/v/cache/nodeids: [Errno 13] Permission denied: '/mnt/d/ML projects/CARBONIC_Anhydrase_Pipeline/.pytest_cache/v/cache/nodeids'
+    config.cache.set("cache/nodeids", sorted(self.cached_nodeids))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 20 durations =============================
+79.83s call     tests/test_docking.py::test_redocking_acetazolamide_recovers_the_crystal_pose_in_3hs4
+75.77s call     tests/test_docking.py::test_redocking_the_native_ligand_of_a_ca7_structure
+58.14s call     tests/test_docking.py::test_a_sulfonamide_coordinates_the_zinc_in_every_isoform[1JCZ]
+53.91s call     tests/test_docking.py::test_a_sulfonamide_coordinates_the_zinc_in_every_isoform[1ZNC]
+51.65s call     tests/test_docking.py::test_a_sulfonamide_coordinates_the_zinc_in_every_isoform[3D0N]
+49.84s call     tests/test_docking.py::test_a_sulfonamide_coordinates_the_zinc_in_every_isoform[2CAB]
+34.78s call     tests/test_docking.py::test_a_sulfonamide_coordinates_the_zinc_in_every_isoform[3HS4]
+22.78s call     tests/test_docking.py::test_poses_are_ranked_and_carry_their_site_and_contacts
+12.54s call     tests/test_rcsb.py::test_known_inhibitors_are_isoform_specific_and_carry_provenance
+11.13s call     tests/test_rcsb.py::test_chembl_targets_differ_between_isoforms
+8.12s call     tests/test_rcsb.py::test_structures_resolve_to_the_right_isoform[5FL6-CA IX]
+7.92s call     tests/test_rcsb.py::test_a_nonexistent_entry_is_rejected
+4.94s call     tests/test_structure_view.py::test_a_non_carbonic_anhydrase_is_rejected
+4.75s call     tests/test_docking.py::test_molecule_without_sulfonamide_reports_no_zinc_distance
+4.64s call     tests/test_rcsb.py::test_a_non_carbonic_anhydrase_is_rejected_with_its_real_identity
+4.63s call     tests/test_receptor_prep.py::test_a_non_carbonic_anhydrase_has_no_site
+3.91s call     tests/test_potency_model.py::test_random_forest_matches_sklearn
+3.56s call     tests/test_structure_view.py::test_uniprot_disease_annotations_are_only_claimed_where_they_exist
+3.43s call     tests/test_potency_model.py::test_lstm_matches_tensorflow
+2.88s call     tests/test_receptor_prep.py::test_every_isoform_yields_three_coordinating_histidines[5FL6]
+=========================== short test summary info ============================
+SKIPPED [7] tests/test_ligand_prep.py:46: dev-only dependency
+============ 119 passed, 7 skipped, 1 warning in 507.52s (0:08:27) =============
+EXIT=0
