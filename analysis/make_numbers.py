@@ -1,0 +1,202 @@
+"""Turns `results/ledger.json` into `paper/numbers.tex` as LaTeX macros.
+
+Section 2.1 of the paper plan: the manuscript's prose contains no literal
+figures. Every number is a macro defined here, so a number in the text cannot
+drift from the result that produced it, and a number with no result behind it
+cannot be written at all.
+
+Each entry in MACROS names the macro, the ledger path it reads, and how to
+format it. A path that is missing from the ledger is reported and the macro is
+emitted as a loud placeholder rather than silently omitted, because a missing
+macro in LaTeX is an error at compile time whereas a wrong one is not.
+
+Run from the project root:
+    python -m analysis.make_numbers
+"""
+import json
+import os
+import sys
+
+sys.path.insert(0, os.getcwd())
+
+from analysis import ledger
+
+OUT = os.path.join("paper", "numbers.tex")
+
+
+def integer(value):
+    """Thousands-separated integer, as the manuscript sets numbers."""
+    return f"{int(round(float(value))):,}"
+
+
+def fixed(places):
+    def formatter(value):
+        return f"{float(value):.{places}f}"
+    return formatter
+
+
+def percent(places=1):
+    """A fraction in [0, 1] rendered as a percentage without the sign."""
+    def formatter(value):
+        return f"{100 * float(value):.{places}f}"
+    return formatter
+
+
+def passthrough(value):
+    return str(value)
+
+
+# macro name, ledger path (dot separated, keys may contain spaces), formatter
+MACROS = [
+    # Test suite and environment
+    ("TestsPassed", "phase0_pytest.values.passed", integer),
+    ("TestsCollected", "phase0_pytest.values.collected", integer),
+    ("TestsSkipped", "phase0_pytest.values.skipped", integer),
+
+    # Dataset, from the independent re-fetch so the chain is traceable
+    ("RawMeasurements", "e5_refetch.values.totals.chembl_raw_total_count", integer),
+    ("DroppedSmiles", "e5_refetch.values.totals.dropped_unparsable_smiles", integer),
+    ("DroppedRange", "e5_refetch.values.totals.dropped_out_of_range", integer),
+    ("Measurements", "e5_refetch.values.totals.kept_measurements", integer),
+    ("Pairs", "e5_refetch.values.totals.pairs_after_median_aggregation", integer),
+    ("KiCount", "e5_refetch.values.totals.ki_kept", integer),
+    ("IcFiftyCount", "e5_refetch.values.totals.ic50_kept", integer),
+    ("Documents", "e5_refetch.values.totals.unique_documents", integer),
+
+    # Data structure, from E1
+    ("Molecules", "e1_data_audit.values.n_molecules", integer),
+    ("Scaffolds", "e1_data_audit.values.n_scaffolds", integer),
+    ("AcyclicMolecules", "e1_data_audit.values.n_acyclic_molecules", integer),
+    ("MoleculesMultiIsoform", "e1_data_audit.values.molecules_on_two_or_more_isoforms", integer),
+    ("PercentMultiIsoform", "e1_data_audit.values.frac_molecules_on_two_or_more_isoforms", percent(0)),
+    ("MeanIsoformsPerMolecule", "e1_data_audit.values.mean_isoforms_per_molecule", fixed(2)),
+
+    # The deployed split, and why a molecule split is not as strict as it sounds
+    ("TrainRows", "e1_data_audit.values.deployed_split.train_rows", integer),
+    ("TestRows", "e1_data_audit.values.deployed_split.test_rows", integer),
+    ("TrainMolecules", "e1_data_audit.values.deployed_split.train_molecules", integer),
+    ("TestMolecules", "e1_data_audit.values.deployed_split.test_molecules", integer),
+    ("SharedMolecules", "e1_data_audit.values.deployed_split.shared_molecules", integer),
+    ("PercentTestScaffoldsSeen", "e1_data_audit.values.deployed_split.frac_test_scaffolds_seen_in_train", percent(1)),
+    ("PercentTestRowsOnTrainScaffold", "e1_data_audit.values.deployed_split.frac_test_rows_on_a_training_scaffold", percent(1)),
+
+    # The deployed model, reproduced in this session
+    ("DeployedRsq", "phase0_deployed_eval.values.overall.r2", fixed(4)),
+    ("DeployedMae", "phase0_deployed_eval.values.overall.mae", fixed(4)),
+    ("DeployedTestN", "phase0_deployed_eval.values.overall.n_test", integer),
+    ("Features", "phase0_deployed_eval.values.n_features", integer),
+
+    # E2, split sensitivity
+    ("RandomSplitRsq", "e2_splits_novelty.values.regimes.random.r2_mean", fixed(4)),
+    ("RandomSplitRsqSd", "e2_splits_novelty.values.regimes.random.r2_sd", fixed(4)),
+    ("MoleculeSplitRsq", "e2_splits_novelty.values.regimes.molecule.r2_mean", fixed(4)),
+    ("MoleculeSplitRsqSd", "e2_splits_novelty.values.regimes.molecule.r2_sd", fixed(4)),
+    ("ScaffoldSplitRsq", "e2_splits_novelty.values.regimes.scaffold.r2_mean", fixed(4)),
+    ("ScaffoldSplitRsqSd", "e2_splits_novelty.values.regimes.scaffold.r2_sd", fixed(4)),
+    ("MoleculeMinusScaffold", "e2_splits_novelty.values.paired_comparisons.molecule_minus_scaffold.mean", fixed(4)),
+    ("MoleculeMinusScaffoldLow", "e2_splits_novelty.values.paired_comparisons.molecule_minus_scaffold.ci_low", fixed(4)),
+    ("MoleculeMinusScaffoldHigh", "e2_splits_novelty.values.paired_comparisons.molecule_minus_scaffold.ci_high", fixed(4)),
+    ("MedianMaxSimilarity", "e2_splits_novelty.values.novelty.median_max_similarity", fixed(2)),
+
+    # E3, what the target block contributes
+    ("FingerprintOnlyRsq", "e3_isoform_information.values.configurations.fp|molecule.r2_mean", fixed(4)),
+    ("OneHotRsq", "e3_isoform_information.values.configurations.onehot|molecule.r2_mean", fixed(4)),
+    ("DescriptorsRsq", "e3_isoform_information.values.configurations.descriptors|molecule.r2_mean", fixed(4)),
+    ("ShuffledRsq", "e3_isoform_information.values.configurations.shuffled|molecule.r2_mean", fixed(4)),
+    ("PerIsoformRsq", "e3_isoform_information.values.configurations.per_isoform|molecule.r2_mean", fixed(4)),
+    ("DescriptorsMinusOneHot", "e3_isoform_information.values.verdicts.descriptors_minus_onehot_mean", fixed(4)),
+
+    # E4, the gate
+    ("GateSplitsMolecule", "e4_gate_stability.values.n_splits_molecule", integer),
+    ("GateSplitsScaffold", "e4_gate_stability.values.n_splits_scaffold", integer),
+    ("GateRsqBar", "e4_gate_stability.values.r2_bar", fixed(2)),
+    ("GateMinMeasurements", "e4_gate_stability.values.min_measurements", integer),
+
+    # E5, the noise ceiling
+    ("RepeatedPairs", "e5_noise_ceiling.values.n_pairs_with_2_or_more_documents", integer),
+    ("PercentRepeatedPairs", "e5_noise_ceiling.values.frac_pairs_repeated", percent(1)),
+    ("NoiseSigma", "e5_noise_ceiling.values.estimates.one_pair.pooled.noise_sigma", fixed(3)),
+    ("NoiseSdDifference", "e5_noise_ceiling.values.estimates.one_pair.pooled.sd_of_difference", fixed(3)),
+    ("RsqCeiling", "e5_noise_ceiling.values.estimates.one_pair.pooled.r2_ceiling", fixed(3)),
+    ("PercentDifferAbovePointThree", "e5_noise_ceiling.values.estimates.one_pair.pooled.frac_differing_above_0.3", percent(0)),
+    ("PercentDifferAboveOne", "e5_noise_ceiling.values.estimates.one_pair.pooled.frac_differing_above_1.0", percent(0)),
+
+    # E7, docking
+    ("BoxSize", "e7_docking_check.values.protocol.box_size_A", fixed(0)),
+    ("Exhaustiveness", "e7_docking_check.values.protocol.exhaustiveness", integer),
+    ("NPoses", "e7_docking_check.values.protocol.n_poses", integer),
+    ("ZincContactCutoff", "e7_docking_check.values.protocol.zinc_contact_cutoff_A", fixed(1)),
+    ("GridSpacing", "e7_docking_check.values.protocol.grid_spacing_A", fixed(3)),
+    ("RedockAzmRmsd", "e7_docking_check.values.redocking.3HS4.closest_pose_rmsd_A", fixed(2)),
+    ("RedockAzmRankOneRmsd", "e7_docking_check.values.redocking.3HS4.rank1_rmsd_A", fixed(2)),
+    ("RedockAzmZincDistance", "e7_docking_check.values.redocking.3HS4.rank1_zinc_distance_A", fixed(2)),
+    ("RedockEzlRmsd", "e7_docking_check.values.redocking.3MDZ.closest_pose_rmsd_A", fixed(2)),
+    ("NoZincAzmRmsd", "e7_docking_check.values.no_zinc_control.3HS4.closest_pose_rmsd_A", fixed(2)),
+    ("NoZincEzlRmsd", "e7_docking_check.values.no_zinc_control.3MDZ.closest_pose_rmsd_A", fixed(2)),
+
+    # E8, the server
+    ("PredictOneSeconds", "e8_server_facts.values.predict_one_molecule.timing.median_s", fixed(1)),
+    ("PredictFiveSeconds", "e8_server_facts.values.predict_five_molecules.timing.median_s", fixed(1)),
+    ("DockMinSeconds", "e8_server_facts.values.dock.timing_all.min_s", fixed(0)),
+    ("DockMaxSeconds", "e8_server_facts.values.dock.timing_all.max_s", fixed(0)),
+    ("DockMedianSeconds", "e8_server_facts.values.dock.timing_all.median_s", fixed(0)),
+]
+
+
+def lookup(ledger_data, path):
+    """Walks a dot-separated path, tolerating keys that contain dots or bars.
+
+    Keys such as `frac_differing_above_0.3` and `fp|molecule` contain the
+    separator or other punctuation, so at each level the longest matching key is
+    tried before splitting further.
+    """
+    node, remaining = ledger_data, path
+    while remaining:
+        if not isinstance(node, dict):
+            return None, f"path runs past a leaf at {remaining!r}"
+        for key in sorted(node, key=len, reverse=True):
+            if remaining == key:
+                return node[key], None
+            if remaining.startswith(key + "."):
+                node, remaining = node[key], remaining[len(key) + 1:]
+                break
+        else:
+            return None, f"no key for {remaining!r}"
+    return node, None
+
+
+def main():
+    data = ledger.read()
+    lines = [
+        "% Generated by analysis/make_numbers.py from results/ledger.json.",
+        "% Do not edit. Every number in the manuscript is one of these macros,",
+        "% so that no figure in the prose can drift from the result behind it.",
+        "",
+    ]
+    missing = []
+    for name, path, formatter in MACROS:
+        value, error = lookup(data, path)
+        if error is not None or value is None:
+            missing.append((name, path, error or "value is null"))
+            lines.append(rf"\newcommand{{\{name}}}{{\textbf{{??{name}??}}}}")
+            continue
+        lines.append(rf"\newcommand{{\{name}}}{{{formatter(value)}}}")
+
+    os.makedirs("paper", exist_ok=True)
+    with open(OUT, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+    defined = len(MACROS) - len(missing)
+    print(f"wrote {OUT}: {defined}/{len(MACROS)} macros defined")
+    if missing:
+        print(f"\n{len(missing)} macro(s) have no value in the ledger yet:")
+        for name, path, why in missing:
+            print(f"  \\{name:34s} {path}")
+            print(f"  {'':34s} {why}")
+        print("\nThese are emitted as ??NAME?? so they are visible in the PDF "
+              "and cannot be mistaken for a real number.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

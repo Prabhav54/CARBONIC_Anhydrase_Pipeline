@@ -1,0 +1,337 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage[a4paper,top=2.0cm,bottom=2.2cm,left=1.8cm,right=1.8cm,columnsep=0.62cm]{geometry}
+\usepackage{graphicx,booktabs,amsmath,amssymb,array,caption,titlesec,xcolor,microtype}
+\usepackage[numbers,sort&compress]{natbib}
+\setcitestyle{round}
+\usepackage[colorlinks=true,allcolors=darkblue]{hyperref}
+\definecolor{darkblue}{RGB}{25,70,120}
+\definecolor{rulegrey}{RGB}{120,130,140}
+
+\captionsetup{font=small,labelfont=bf,labelsep=period,justification=justified,skip=4pt}
+\titleformat{\section}{\normalfont\bfseries}{}{0em}{\MakeUppercase}
+\titleformat{\subsection}{\normalfont\bfseries}{}{0em}{}
+\titleformat{\subsubsection}{\normalfont\itshape}{}{0em}{}
+\titlespacing*{\section}{0pt}{10pt}{3pt}
+\titlespacing*{\subsection}{0pt}{7pt}{1pt}
+\setlength{\parskip}{0pt}
+\setlength{\bibsep}{1.0pt}
+\renewcommand{\arraystretch}{1.10}
+\newcommand{\pic}{pIC$_{50}$}
+\newcommand{\Rsq}{$R^2$}
+
+\begin{document}
+
+\twocolumn[
+\begin{@twocolumnfalse}
+\vspace{-8mm}
+\noindent{\small\textsc{Computational Drug Discovery} \hfill \textsc{Research Article}}\par
+\vspace{2pt}
+\noindent{\color{rulegrey}\rule{\textwidth}{0.5pt}}\par
+\vspace{4pt}
+\noindent{\LARGE\bfseries Curation over architecture: isoform-aware prediction of carbonic anhydrase inhibitors\par}
+\vspace{6pt}
+\noindent{\normalsize Prabhav Khare\textsuperscript{1,$*$} \quad Shashi Kumar\textsuperscript{1}\par}
+\vspace{3pt}
+\noindent{\small\itshape \textsuperscript{1}Department of Chemical Engineering, National Institute of Technology Rourkela, Rourkela 769008, Odisha, India\par}
+\noindent{\small\itshape \textsuperscript{$*$}Correspondence: \texttt{[CORRESPONDING E-MAIL: DATA REQUIRED]}\par}
+\vspace{6pt}
+\noindent{\color{rulegrey}\rule{\textwidth}{0.5pt}}\par
+\vspace{4mm}
+\end{@twocolumnfalse}
+]
+
+\section*{Abstract}
+\small
+Machine learning models for carbonic anhydrase (CA) inhibitors routinely report $R^2$ near 0.78 on public bioactivity data. We built such a pipeline, then rebuilt it, and the two versions show how much of that number comes from the data rather than the model. The pipeline takes a PDB identifier or a SMILES string and returns a ranked set of candidate inhibitors. In its conventional form, pooling IC$_{50}$, $K_i$ and $K_d$ into one activity column and testing on a random split, a weighted random forest and neural network ensemble reached $R^2 = 0.795$ on 8,825 records. Restricting the data to IC$_{50}$ gave 0.759 on 3,572 ligand--isoform pairs, and a Bemis--Murcko scaffold split gave 0.693, because two-thirds of the random test set shared a scaffold with training. That span of 0.102 is five times the 0.020 gained by adding eight sequence-derived isoform descriptors to a Morgan fingerprint, which was the modelling question we set out to answer. Ligand structure carries 83.5\% of model importance and only two of the eight target descriptors contribute. Applied to screening, the model reduced 395 generated analogues to ten candidates, which dock into the human CA II active site at $-6.50$ to $-8.25$ kcal\,mol$^{-1}$. Seven of the ten are predicted to prefer CA II, the isoform a CA IX inhibitor must avoid, so ranking on potency alone works against selectivity.
+\vspace{3pt}
+
+\noindent\textbf{Keywords:} carbonic anhydrase; proteochemometrics; QSAR; data curation; virtual screening; isoform selectivity
+\normalsize
+\vspace{4mm}
+
+\section{Introduction}
+
+Carbonic anhydrases turn carbon dioxide into bicarbonate and a proton, and back again. The reaction sits underneath pH balance, ion transport and respiration \citep{supuran2016}. Humans carry fifteen of these enzymes. Twelve work; CA VIII, X and XI have lost the catalytic machinery and are called CA-related proteins \citep{difiore2020}. All twelve active ones hold a zinc ion between three histidines, and it is that shared zinc site which makes the family both a good drug target and a hard one \citep{alterio2012}.
+
+\subsection{One family, several diseases}
+The isoforms sit in different places and do different jobs (Table~\ref{tab:iso}). CA I, II and III are cytosolic, CA VA and VB are mitochondrial, CA VI is secreted, and CA IV, IX, XII and XIV sit on membranes \citep{difiore2020}. Their failures map to different illnesses. CA II, VII and XIV are linked to epilepsy, the mitochondrial pair to obesity, and CA II, IX and XII to cancer, with CA II also implicated in glaucoma, inflammation and several neurological disorders \citep{dambrosio2025}. Drugs against the family are old and still in use: acetazolamide, dorzolamide and brinzolamide treat glaucoma, epilepsy and altitude sickness \citep{supuran2008}.
+
+CA IX is the isoform this work aims at. Hypoxia switches it on, it helps acidify the space around solid tumours, and that has made it an oncology target \citep{neri2011}. CA II is the isoform to miss. It is everywhere, it is cytosolic, and blocking it is the usual source of side effects, so CA IX potency over CA II potency is the standard test a candidate has to pass \citep{galati2021}.
+
+\subsection{Why selectivity is hard}
+A classical sulfonamide grips the catalytic zinc. That grip point is almost identical from one isoform to the next, which is why most early inhibitors hit many of them at once. What separates the isoforms is the ring of residues further out, at the mouth of the active site, and those differences are too small to reason about by eye \citep{alterio2012}. So the question is never only whether a compound binds. It is which of twelve near-identical pockets it prefers.
+
+\subsection{What this paper adds}
+Computational screening is now how most of this work gets done. Docking against CA structures keeps producing usable hypotheses \citep{arunachalam2025}, and machine learning on ChEMBL now covers both active/inactive classification and regression on measured potency \citep{noviandy2025,olapade2025}. Two habits recur. Models are ligand-only, so the isoform that produced each measurement never enters the model. And they are tested on random splits of chemistry that is largely congeneric, so the reported accuracy describes filling in gaps rather than reaching new ground.
+
+A third habit sits before any model is fitted. Databases hold IC$_{50}$, $K_i$ and $K_d$ for the same targets. These are related but not the same: an IC$_{50}$ moves with substrate concentration and assay conditions, an equilibrium constant does not. The cost has been measured outside this target family. \citet{kalliokoski2013} found that mixed IC$_{50}$ data drawn from different sources carry a standard deviation around 0.68 log units, and \citet{landrum2024} confirmed on a larger overlap analysis that combining values across sources adds noise a model cannot separate from chemistry. What nobody has measured is what that costs a carbonic anhydrase model in particular, and whether it matters more or less than the modelling choices such papers argue over.
+
+We treat all three together on one dataset and one implementation, which is possible because this pipeline was built once in the conventional way and then rebuilt, with both versions kept. The paper asks two questions. Does target-level information improve quantitative potency prediction for CA inhibitors? And how much of a conventional accuracy figure survives the removal of assay pooling and scaffold redundancy? It then puts the selected model to work: generating analogues, filtering them, scoring their predicted CA IX over CA II selectivity, and docking the survivors against CA II.
+
+\begin{table*}[t]
+\small\centering
+\caption{Human carbonic anhydrase isoforms, their location and reported disease links, with the curated ligand--isoform pairs each contributes here. Location follows \citet{difiore2020}; disease links follow \citet{dambrosio2025} unless noted. A dash means the cited reviews name no inhibitor-relevant disease, not that none exists. The acatalytic CA VIII, X and XI are omitted.}
+\label{tab:iso}
+\begin{tabular}{@{}llll r@{}}
+\toprule
+Isoform & Location & Reported disease link & Role here & Pairs \\
+\midrule
+CA I    & Cytosolic        & Widely distributed, physiologically critical \citep{galati2021} & Off-target & 768 \\
+CA II   & Cytosolic        & Glaucoma, epilepsy, cancer, inflammation, neurological disorders & Anti-target & 438 \\
+CA III  & Cytosolic        & --- & Data only & 665 \\
+CA IV   & Membrane, GPI-anchored & Membrane-bound, various tissue functions & Data only & 688 \\
+CA VA   & Mitochondrial    & Obesity & Data only & 161 \\
+CA VB   & Mitochondrial    & Obesity & Absent & 0 \\
+CA VI   & Secreted         & --- & Lost in curation & 0 \\
+CA VII  & Cytosolic        & Epilepsy & Absent & 0 \\
+CA IX   & Transmembrane    & Cancer, hypoxic tumours \citep{neri2011} & \textbf{Intended target} & 734 \\
+CA XII  & Transmembrane    & Cancer & Absent & 0 \\
+CA XIII & Cytosolic        & --- & Data only & 117 \\
+CA XIV  & Transmembrane    & Epilepsy & Data only & 1 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Related work and the research gap}
+
+Joining protein and ligand information for carbonic anhydrases is not new. \citet{hillebrecht2006} applied the AFMoC approach to CA I, II and IV, folding target-site information into a ligand-based field analysis to separate affinity from selectivity, and \citet{weber2006} built 3D-QSAR models on affinity differences between isozymes and used them to rescore docking poses. Both need aligned three-dimensional binding sites and both were fitted on roughly one hundred congeneric sulfonamides.
+
+Proteochemometrics replaces those field descriptors with sequence-derived ones. \citet{rasti2016a} tested structure-based against sequence-based target descriptors for CA inhibitors, and \citet{rasti2016b} extended the approach to six isoforms with internal, external and Y-scrambling validation, so one model spanning several isoforms is feasible. Both used defined chemical series, dithiocarbamates and hydroxybenzoic acid esters, not the mixed chemistry public databases hold.
+
+Ligand-only descriptor work is the larger literature: topological and quantum-chemical descriptors on CA II \citep{singh2008}, chemometric descriptors on sulfonamides and sulfamates \citep{sharma2010}, 3D-QSAR on benzenesulfonamides \citep{sethi2010}. Recent studies use modern methods. \citet{galati2021} predicted CA IX selectivity over CA II and traced the predictions to substructures visible in crystal structures. \citet{piazza2025} built 64 classification models across four isoforms and carried twelve hits to experimental testing. \citet{olapade2025} reported a stacked ensemble for CA II affinity at RMSE 0.68 p$K_i$ units. Closest to the present work, \citet{elsayad2026} took 6,958 CA I inhibitors through descriptor-based regression, external validation on 145 PubChem compounds and zinc-aware docking, reaching \Rsq{} = 0.646 on held-out data. Their pipeline shares this one's shape, from potency model to docking to a ranked shortlist, but works on one isoform and one endpoint and does not treat the evaluation setting itself as a variable.
+
+The gap is narrow and specific. Target-aware CA models exist, but on curated congeneric series with three-dimensional target data. Database-scale CA models exist, but ligand-only, mostly classification, mostly one isoform at a time. Careful work in the second group states its endpoint and validates externally \citep{elsayad2026}, but scaffold-aware testing remains rare and the effect of these decisions is treated as a matter of good practice rather than something to quantify. Nobody has measured, on one carbonic anhydrase dataset and one implementation, how much a cheap sequence-level target representation contributes, and how that compares with what curation and split design contribute. Reporting both on the same axis is what this paper adds.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{figures/fig1_workflow.pdf}
+\caption{The pipeline. (\textbf{A}) Bioactivity records and target sequences are merged and filtered to one assay type before \pic{} conversion. (\textbf{B}) Ligand and target representations feed three models differing only in which feature groups they receive. (\textbf{C}) The selected model scores generated analogues, which are filtered on drug-likeness and similarity before docking.}
+\label{fig:workflow}
+\end{figure*}
+
+\section{Materials and methods}
+
+\subsection{Data}
+A family and organism query against UniProt \citep{uniprot2023} returned 16 reviewed human CA entries with sequences and cross-referenced PDB identifiers. Bioactivity records for the matching ChEMBL targets \citep{zdrazil2024} came through the activity API for IC$_{50}$, $K_i$ and $K_d$, and coordinate files from RCSB \citep{berman2000}. The merged raw table held 9,950 records.
+
+Only records in nM were kept, which removes percentage-inhibition and unconverted entries and leaves 9,914 rows. Values above 100{,}000 nM or not strictly positive were dropped as too weak or as unit errors, leaving 9,491; the corrected build also drops values below 0.001 nM, one further record. The decisive filter is assay type: the baseline pooled all three endpoints, the corrected dataset keeps IC$_{50}$ only. Potency is
+\begin{equation}
+\mathrm{pIC}_{50} = 9 - \log_{10}\!\left(\mathrm{IC}_{50}\ [\mathrm{nM}]\right).
+\end{equation}
+Structures were desalted and canonicalised without stereochemistry in RDKit \citep{rdkit}, unparseable entries dropped, and replicates of one ligand against one isoform collapsed to their median \pic. Target descriptors were joined by isoform and incomplete rows removed, leaving 3,572 pairs from 3,569 distinct ligands across eight isoforms (Figure~\ref{fig:data}).
+
+\subsection{Representation}
+Ligands are 2048-bit Morgan fingerprints of radius 2, equivalent to ECFP4 \citep{rogers2010}. Each isoform carries eight descriptors computed from its full UniProt sequence with Biopython \texttt{ProteinAnalysis} \citep{cock2009}: molecular weight, aromaticity, instability index, isoelectric point, the helix, turn and sheet fractions, and GRAVY hydrophobicity. These are whole-sequence properties, not binding-site properties, and each takes one fixed value per isoform, so the dataset holds exactly eight distinct target vectors. The representation conditions the model on isoform identity, not on local structure, and we use target-aware only in that sense. Descriptors were median-imputed and standardised on training statistics; fingerprint bits pass through unscaled.
+
+\subsection{Models}
+Models A, B and C are random forests \citep{breiman2001} with 200 trees and seed 42 in scikit-learn \citep{pedregosa2011}. A takes the fingerprint, B the eight target descriptors, C both concatenated. An ablation adds ten RDKit physicochemical descriptors (molecular weight, LogP, TPSA, hydrogen-bond donors and acceptors, rotatable bonds, aromatic rings, ring count, heavy atoms, fraction sp$^3$ carbon).
+
+Two partitions were used: a random 80/20 split, and a split over Bemis--Murcko scaffolds \citep{bemis1996} rather than rows, so no scaffold appears on both sides \citep{wu2018}. Performance is
+\begin{equation}
+R^{2} = 1 - \frac{\sum_i (y_i-\hat{y}_i)^2}{\sum_i (y_i-\bar{y})^2},
+\end{equation}
+\begin{equation}
+\mathrm{MAE}=\frac{1}{n}\sum_{i=1}^{n}\left|y_i-\hat{y}_i\right|,
+\quad
+\mathrm{RMSE}=\sqrt{\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat{y}_i)^2},
+\end{equation}
+with Pearson $r$ and Spearman $\rho$, since a model can rank correctly while carrying an offset. Attribution uses Gini impurity importance by feature group and per-descriptor permutation importance.
+
+\subsection{Baseline configuration}
+The first build pooled the three endpoints, kept four of the eight target descriptors (molecular weight, aromaticity, isoelectric point, GRAVY), and produced 8,825 pairs split 7,060/1,765. Nine regressors were screened under one preprocessing pipeline. Three networks followed on the same scaled features: a fully connected network of 1024, 512 and 256 units with batch normalisation and dropout, a one-dimensional convolutional network, and a residual network, each with Adam at $10^{-3}$, batch size 32, and early stopping on a 20\% validation split with patience 10. The deployed predictor combined the best classical and neural models by fixed weights,
+\begin{equation}
+\hat{y}_{\mathrm{ens}} = 0.7\,\hat{y}_{\mathrm{RF}} + 0.3\,\hat{y}_{\mathrm{DNN}},
+\end{equation}
+set by hand rather than optimised, on the reasoning that the forest was stronger and the network was there to correct it. A three-model variant weighting forest, XGBoost and network at 0.45, 0.35 and 0.20 was tried alongside.
+
+\subsection{Screening, selectivity and docking}
+The 50 highest-potency training compounds served as templates, each given ten rounds of single-point change: with equal probability a non-aromatic carbon became nitrogen, oxygen, fluorine or sulfur, or a small group (hydroxyl, fluoro, chloro, amino) was added at a random C--H position. Products failing sanitisation or matching their parent were discarded. This is local analogue enumeration, not generative design. Survivors took the CA IX descriptor vector and were scored with Model C.
+
+Lipinski filtering \citep{lipinski1997} required molecular weight below 500 Da, LogP below 5, at most 5 donors and 10 acceptors. TPSA and the quantitative estimate of drug-likeness \citep{bickerton2012} were computed and reported but not used as filters. Similarity used the Tanimoto coefficient,
+\begin{equation}
+T(a,b)=\frac{|A \cap B|}{|A|+|B|-|A \cap B|},
+\end{equation}
+over the same fingerprints, taking each candidate's maximum against training; candidates at or above 0.85 were removed as near-duplicates. Selectivity was estimated by holding the fingerprint fixed and swapping the target descriptor block,
+\begin{equation}
+\mathrm{SI} = \mathrm{p\widehat{IC}}_{50}(\text{CA IX}) - \mathrm{p\widehat{IC}}_{50}(\text{CA II}),
+\label{eq:si}
+\end{equation}
+a model-based quantity, not a docking or assay result.
+
+Docking used the receptor already prepared in this project, PDB 3HS4. Its header and the internal isoform map both call 3HS4 human carbonic anhydrase II with acetazolamide bound, not CA IX as an earlier version of the analysis assumed, so we report it as a check against the anti-target. The 20\,\AA{} box was centred at $(-6.720, -1.684, 15.288)$, the catalytic zinc coordinates in the deposited structure. Ligands were embedded by distance geometry \citep{riniker2015}, relaxed with MMFF94 \citep{halgren1996} and converted with Meeko. AutoDock Vina \citep{trott2010,eberhardt2021} ran at exhaustiveness 8 with nine poses, energy range at the default 3 kcal\,mol$^{-1}$, and the best pose was kept. Residues within 4.0\,\AA{} of a ligand atom count as contacts; receptor N or O within 3.5\,\AA{} of a ligand N or O count as putative polar contacts. Donor--hydrogen--acceptor angles were not checked, so these are candidates for hydrogen bonds, not confirmed ones. Numbering in the prepared receptor restarts across three chain fragments, so contacted residues were mapped back to the deposited sequence before interpretation.
+
+No molecular dynamics was run. The repository holds a module whose interface advertises a 10 ns trajectory but whose body returns random numbers with no engine behind it. Nothing from it appears anywhere in this paper.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{figures/fig2_data.pdf}
+\caption{The curated dataset. (\textbf{a}) Pairs per isoform. (\textbf{b}) \pic{} distribution; the spike at 4.00 is the 100\,\textmu M filter, not a measured floor. (\textbf{c}) First five rows of the modelling table, with SMILES truncated for display.}
+\label{fig:data}
+\end{figure*}
+
+\section{Results}
+
+\subsection{What the data look like}
+Curation leaves 8,825 rows with the endpoints pooled and 3,572 with IC$_{50}$ only. Coverage is uneven (Figure~\ref{fig:data}a): CA I gives 768 pairs, CA IX 734, CA IV 688, CA III 665, CA II 438, CA VA 161, CA XIII 117, CA XIV one, and CA VI disappears under the assay filter. Potency runs 4.00 to 11.77, mean 6.61, median 6.59.
+
+Two features of the data set limits on everything that follows. Of 3,569 distinct ligands, only three were measured against more than one isoform, so the chemistry attached to each isoform is nearly disjoint and little genuine ligand-by-target interaction is available to learn. And coverage does not follow therapeutic interest: CA I, the isoform usually treated as an off-target, supplies the most data, while CA XII, one of the two cancer-linked isoforms, supplies none that survive curation.
+
+\subsection{Curation and split design move the number}
+The conventional build reaches the accuracy this field usually reports. Across nine regressors on the pooled-assay, four-descriptor data, the random forest led at $R^2 = 0.782$ with MAE 0.463; $k$-nearest neighbours, CatBoost and XGBoost fell between 0.741 and 0.755; ridge and decision-tree regression sat near 0.60 to 0.65; AdaBoost failed at 0.116 (Table~\ref{tab:baseline}). The fully connected network reached 0.685 in the architecture benchmark and 0.733 retrained alone, while the convolutional and residual variants left no recorded run. Weighting forest and network 0.7 to 0.3 gave 0.795, better than either component and better than the three-model variant at 0.781, so that pairing was deployed.
+
+Against the corrected pipeline, most of the 0.795 turns out to be the two data choices (Figure~\ref{fig:models}a). Dropping the assay pooling costs about 0.036, and moving from a random to a scaffold split costs another 0.066. The bars are not a controlled model comparison, since datasets, descriptor counts and estimators all differ, and that is the point. Anyone comparing published $R^2$ values for CA potency models is comparing configurations at least as much as models. The distance from the most to the least permissive setting here, 0.795 to 0.693, is larger than any modelling effect in the rest of this paper.
+
+\begin{table}[t]
+\small\centering
+\caption{Baseline screen on the pooled-assay data (8,825 pairs, four target descriptors, random 80/20 split, 1,765 test rows). Deep and ensemble rows share the split but not the preprocessing, so component scores differ slightly from the screen. n.r., not recorded in the executed notebook.}
+\label{tab:baseline}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Estimator & $R^2$ & MAE \\
+\midrule
+Random forest & 0.782 & 0.463 \\
+$k$-nearest neighbours & 0.755 & 0.503 \\
+CatBoost & 0.751 & 0.530 \\
+XGBoost & 0.741 & 0.532 \\
+Ridge & 0.648 & 0.658 \\
+Decision tree & 0.604 & 0.587 \\
+Linear regression & 0.600 & 0.698 \\
+Lasso & 0.476 & 0.819 \\
+AdaBoost & 0.116 & 1.188 \\
+\midrule
+Deep neural network & 0.733 & n.r. \\
+Ensemble, 3 models (0.45/0.35/0.20) & 0.781 & 0.477 \\
+Ensemble, 2 models (0.70/0.30) & \textbf{0.795} & n.r. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{What target information is worth}
+Ligand-only Model A reaches \Rsq{} = 0.739 with MAE 0.522. Target-only Model B reaches 0.199, well above zero but far below A; with eight distinct target vectors, the best it can do is predict each isoform's typical potency. Model C reaches 0.759 with MAE 0.507 and RMSE 0.728 (Figure~\ref{fig:models}b), an improvement over A of 0.020, or 2.7\% relative. All five metrics move the same way, which points to a systematic effect rather than noise, but no significance test was run and none is claimed.
+
+Ten physicochemical descriptors put that in perspective (Table~\ref{tab:ablation}, Figure~\ref{fig:models}c). Alone they reach 0.563, nearly three times the target-only result. Added to the fingerprint they give 0.745, below the 0.759 from adding the eight target descriptors, and all three blocks together give 0.758, indistinguishable from C. The fingerprint already carries most of what the physicochemical descriptors hold, while the target block adds something it cannot supply. Model C was taken downstream as the simplest configuration reaching the best score.
+
+Impurity importance puts 83.5\% of Model C on the fingerprint bits and 16.5\% on the eight target descriptors. Inside that block the contribution is concentrated: permuting the isoelectric point costs 0.129 in \Rsq{} and the helix fraction 0.080, while the other six cost 0.015 or less. Only two of eight descriptors matter, and they are the two that best tell the isoforms apart.
+
+\begin{table}[t]
+\small\centering
+\caption{Feature-set comparison, random split. FP, Morgan fingerprint; MD, ten physicochemical descriptors; TD, eight sequence-derived target descriptors.}
+\label{tab:ablation}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Feature set & \Rsq & MAE & RMSE & $\rho$ \\
+\midrule
+A: FP & 0.739 & 0.522 & 0.758 & 0.865 \\
+MD & 0.563 & 0.735 & 0.981 & 0.755 \\
+FP + MD & 0.745 & 0.517 & 0.749 & 0.870 \\
+B: TD & 0.199 & 1.091 & 1.328 & 0.452 \\
+C: FP + TD & \textbf{0.759} & 0.507 & \textbf{0.728} & 0.878 \\
+F: FP + MD + TD & 0.758 & \textbf{0.506} & 0.730 & 0.878 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{figures/fig3_models.pdf}
+\caption{(\textbf{a}) Test \Rsq{} under four configurations of one task; datasets and estimators differ between bars, so this is a cascade of choices, not a controlled comparison. (\textbf{b}) The three feature configurations on the corrected data. (\textbf{c}) Feature-group ablation, with the selected configuration highlighted.}
+\label{fig:models}
+\end{figure*}
+
+\subsection{Performance on chemistry the model has not seen}
+The random split flatters the model. Of 715 test molecules, 483, or 67.6\%, share a scaffold with a training compound (Figure~\ref{fig:gen}b). Only one test row involves a ligand that also appears in training against a different isoform, so the problem is scaffold redundancy, not duplication. On the scaffold split Model C gives \Rsq{} = 0.693, MAE 0.579 and RMSE 0.771 (Figure~\ref{fig:gen}a): a drop of 0.066, or 8.7\% relative, which follows from that overlap. The model still works on unfamiliar scaffolds, and this is the number we treat as realistic. It is not external validation, since the molecules come from the same database and the same measurement pipeline.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figures/fig4_general.pdf}
+\caption{(\textbf{a}) Model C under random and scaffold splits. (\textbf{b}) How much of the random test set is chemically familiar.}
+\label{fig:gen}
+\end{figure}
+
+\subsection{From 500 attempts to ten candidates}
+Ten rounds of single-point change on 50 templates gave 500 attempts, of which 421 produced a valid structure different from its parent and 395 survived duplicate removal (Figure~\ref{fig:vs}a). Model C scored the pool from 5.23 to 8.48 \pic{} units. Lipinski filtering kept 249, and removing near-duplicates at Tanimoto 0.85 left 244. No candidate contained boron, so the carbon-for-boron substitution an earlier version of this pipeline used was unnecessary and was deleted rather than reused. The ten best-scoring survivors went forward (Table~\ref{tab:cand}).
+
+Novelty is limited, and the numbers say so plainly. Mean maximum Tanimoto to the nearest training compound is 0.762 across the 395 (Figure~\ref{fig:vs}b). None falls below the 0.4 threshold conventionally used to call a molecule structurally distinct, and 16 sit at or above 0.85. Swapping one atom or adding one small group to a known active gives close analogues, not new chemotypes. Scaffold is the one dimension that moves: 125 of 395 carry a Murcko scaffold absent from training, and 82 of the 244 survivors do. None of the final ten does, because ranking on predicted potency favours structures that look like potent training compounds.
+
+All ten pass the rule of five by construction, with molecular weight from 405.5 to 483.1 Da and LogP from $-1.69$ to 4.56. Drug-likeness is less flattering, running 0.09 to 0.72, and the four best by predicted potency all fall below 0.17. Those are peptide-like guanidine structures inherited from their templates. CAND\_08 and CAND\_06, at 0.72 and 0.65, are the better-balanced choices.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{figures/fig5_screen.pdf}
+\caption{Prioritization. (\textbf{a}) Survival at each filter. (\textbf{b}) Maximum Tanimoto similarity of each generated candidate to its nearest training compound, with the conventional thresholds marked. (\textbf{c}) The ten candidates taken to docking, labelled with Model C predicted \pic.}
+\label{fig:vs}
+\end{figure*}
+
+\begin{table*}[t]
+\small\centering
+\caption{The ten candidates, ranked by predicted CA IX potency. Selectivity index from Equation~\eqref{eq:si}. Docking scores are against human CA II (PDB 3HS4). All ten pass the rule of five; none carries a scaffold absent from training.}
+\label{tab:cand}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+ID & p$\widehat{\mathrm{IC}}_{50}$ CA IX & p$\widehat{\mathrm{IC}}_{50}$ CA II & SI & Vina (kcal\,mol$^{-1}$) & QED & MW & LogP & Max Tanimoto \\
+\midrule
+CAND\_01 & 8.213 & 7.041 & $+1.172$ & $-7.61$ & 0.134 & 420.5 & $-1.29$ & 0.738 \\
+CAND\_02 & 7.126 & 5.659 & $+1.467$ & $-7.66$ & 0.142 & 436.5 & $-0.53$ & 0.712 \\
+CAND\_03 & 6.721 & 7.426 & $-0.705$ & $-7.94$ & 0.095 & 417.5 & $-1.69$ & 0.754 \\
+CAND\_04 & 6.678 & 7.176 & $-0.498$ & $-7.68$ & 0.164 & 451.0 & 0.20 & 0.841 \\
+CAND\_05 & 6.667 & 5.866 & $+0.801$ & $-7.65$ & 0.120 & 451.0 & $-0.24$ & 0.768 \\
+CAND\_06 & 6.640 & 8.939 & $-2.300$ & $-6.50$ & 0.653 & 447.6 & 2.96 & 0.641 \\
+CAND\_07 & 6.632 & 7.164 & $-0.532$ & $-7.22$ & 0.162 & 432.5 & $-1.48$ & 0.757 \\
+CAND\_08 & 6.546 & 8.817 & $-2.271$ & $-7.83$ & 0.715 & 405.5 & 3.80 & 0.821 \\
+CAND\_09 & 6.435 & 9.166 & $-2.731$ & $-6.89$ & 0.606 & 421.5 & 4.56 & 0.780 \\
+CAND\_10 & 6.417 & 7.122 & $-0.705$ & $-8.25$ & 0.562 & 483.1 & 3.42 & 0.845 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Potency ranking works against selectivity}
+Swapping CA IX descriptors for CA II descriptors, with each fingerprint held fixed, moves every candidate, and for most of them it moves upward. Seven of the ten are predicted to be more potent against CA II than against CA IX. Only CAND\_02 at $+1.47$, CAND\_01 at $+1.17$ and CAND\_05 at $+0.80$ favour the tumour-associated isoform (Figure~\ref{fig:seldock}a, Table~\ref{tab:cand}). The three worst, CAND\_09 at $-2.73$, CAND\_06 at $-2.30$ and CAND\_08 at $-2.27$, carry the three highest drug-likeness scores in the set. The two criteria pull against each other, and the shortlist was ranked on potency alone.
+
+\subsection{Docking against the anti-target}
+All ten docked, with best-pose scores from $-6.50$ to $-8.25$ kcal\,mol$^{-1}$ (Table~\ref{tab:cand}). These are ordinary values for ligands of this size against this target, which is the point: an earlier version of this pipeline reported a score near $-10.6$ whose origin cannot be traced to either the real Vina runs or the placeholder scorer, and no number here comes from that table.
+
+The two rankings disagree. Spearman correlation between predicted \pic{} and Vina score across the ten is 0.03 (Figure~\ref{fig:seldock}b). CAND\_01 has the best predicted potency and a mid-table docking score; CAND\_10 has the worst predicted potency and the best docking score. The methods measure different things and neither is a measurement, so both columns stay in Table~\ref{tab:cand} rather than being merged.
+
+All ten poses sit in the same place (Figure~\ref{fig:seldock}c). Each contacts 14 to 19 residues, and the contacted set is consistent across candidates, including two histidines of the zinc triad (canonical His94 and His96, confirmed as zinc ligands in the deposited structure) and the threonine pair lining the active-site floor, Thr199 and Thr200. With the box centred on the zinc this is expected, and it is consistent with binding in the catalytic cleft rather than on a surface patch. Putative polar contacts range from 11 for CAND\_01 and CAND\_03 down to none for CAND\_09, the polar peptide-like candidates forming many and the lipophilic ones few.
+
+Docking against a CA IX structure was not done. The only prepared receptor in this project is CA II, and the CA IX entries identified for the purpose (3IAI, 5FL4, 5FL5, 5FL6) have grid definitions but no prepared receptor files. Structural evidence on CA IX over CA II selectivity is therefore \textbf{[DATA REQUIRED]}.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{figures/fig6_seldock.pdf}
+\caption{The ten finalists. (\textbf{a}) Predicted selectivity index, positive where the model favours CA IX. (\textbf{b}) Predicted potency against Vina score; the two rankings are effectively uncorrelated. (\textbf{c}) Contacts and putative polar contacts per pose against CA II. Values are predictions, not measurements.}
+\label{fig:seldock}
+\end{figure*}
+
+\section{Discussion}
+
+Target information helps, by a small margin. Model C beats Model A by 0.020 in \Rsq{} and 0.015 log units in MAE, with all five metrics agreeing. That supports the hypothesis in a weak form and no stronger. Feature attribution says the same from the other side: 83.5\% of the model's importance sits on fingerprint bits.
+
+Model B explains what the target block is doing. Seeing only the protein, it reaches 0.199, roughly what knowing the isoform and nothing else would give. With eight distinct target vectors and only three ligands measured against more than one isoform, the descriptors work as a numerically dressed isoform label, and the permutation result agrees: the two useful descriptors are the two that best separate isoforms, not the two with an obvious link to sulfonamide binding. This is isoform conditioning, not interaction modelling. The proteochemometric studies behind this design used congeneric series measured across shared isoforms \citep{rasti2016a,rasti2016b}, where cross-terms can be learned. Database-scale CA data are not built that way.
+
+The second question has the larger answer. Set against the baseline's 0.795, the span attributable to curation and evaluation design is 0.102 in \Rsq, five times the 0.020 the target descriptors contribute. The baseline was not a mistake; it is what a first pass at this problem naturally produces, and its parts behave sensibly. The claim is narrower. For CA potency models, how the data were filtered and how the split was drawn move the reported number further than the modelling decisions papers usually argue over. Independent work points the same way: \citet{elsayad2026} report \Rsq{} = 0.646 on a held-out CA I test set and 0.358 on an external PubChem set of 145 compounds, a fall of 0.288 with the model unchanged. Their gap is larger than ours because an external set is a harder test than a scaffold split, which is the ordering one would expect.
+
+One episode during this work makes the same point in miniature. The docking receptor had been carried through the pipeline labelled CA IX, the cancer isoform, and every downstream note treated it that way. Its own header record says human carbonic anhydrase II, and the project's own isoform map agreed. Nothing was wrong with the docking software or the scores it produced. What was wrong was a label nobody had checked, and it survived because it was never contradicted by anything the code did. Data problems in this field tend to look like that.
+
+The selectivity result is the least comfortable one and the most useful. Seven of ten candidates prefer the anti-target, which follows from how they were picked: ranking on predicted CA IX potency selects analogues of compounds potent in the training data, and much of that data is CA I and CA II chemistry. Read the index carefully, since it swaps descriptor blocks the model treats mostly as labels, between two isoforms with almost no ligands in common, so it describes how the model carries a scaffold across targets rather than a measured ratio. The direction is still consistent across seven compounds and matches the pharmacological problem that motivates CA inhibitor design \citep{alterio2012,galati2021}. Potency and selectivity should enter the ranking together, not one after the other.
+
+Docking is a second opinion, not a confirmation. A Vina score estimates pose energy, and a rank correlation of 0.03 with predicted potency shows how little the two methods constrain each other on ten compounds. What docking does show is that the prioritized ligands take poses in the catalytic cleft with plausible polar contacts. Because the receptor is CA II, that is information about the anti-target: binding it well is a liability, not a success.
+
+\section{Limitations and future work}
+
+The gain from target information is small and untested for significance. The baseline and corrected configurations differ in dataset, descriptor count and estimator at once, so Figure~\ref{fig:models}a bounds the combined effect rather than isolating one; the convolutional and residual runs were not recorded. Target descriptors are whole-sequence properties, constant within an isoform, so no binding-site geometry reaches the potency model. Coverage does not follow therapeutic interest (Table~\ref{tab:iso}): CA XIV contributes one record, CA XIII and CA VA are thin, CA VI is lost in curation, and CA XII is absent, so the model has never seen the second oncology target. Only the scaffold-split figure should be quoted as a generalization estimate. Generation is biased toward analogues by construction. The selectivity index is a difference between two predictions from a block behaving as a label, so it ranks candidates without estimating a ratio. Docking used one receptor, one pose per ligand, and no redocking of the co-crystallised ligand to check the protocol. No assay was run and no dynamics, so nothing here is validated beyond computation.
+
+A prepared CA IX receptor would allow the comparison the prioritization was designed around, and redocking acetazolamide into 3HS4 would calibrate the protocol. Ranking on a joint potency and selectivity objective is a change the present results already argue for. A scaffold-hopping generator would reach chemistry the model has not seen. Measuring IC$_{50}$ for a few of the shortlisted compounds is the only test that settles anything.
+
+\section{Conclusion}
+
+Adding sequence-derived isoform descriptors to a Morgan fingerprint lifts \pic{} prediction from \Rsq{} = 0.739 to 0.759 on 3,572 curated ligand--isoform pairs. The gain is real, consistent and small, and ligand structure still supplies 83.5\% of the model. What happens before the model is fitted matters more: the same task reports 0.795 with pooled assay types and a random split, and 0.693 with IC$_{50}$ only and a scaffold split. Used for screening, the model cut 395 analogues to ten candidates that pass drug-likeness filtering and dock into the CA II active site between $-6.50$ and $-8.25$ kcal\,mol$^{-1}$. Predicted potency, predicted selectivity and docking score rank those ten differently, and seven of them prefer the anti-target. The compounds are worth testing. The step most in need of change is ranking on potency alone.
+
+\section*{Data and code availability}
+Curated datasets, model artefacts, result tables and figure code are at \url{https://github.com/Prabhav54/CARBONIC_Anhydrase_Pipeline}.
+
+\section*{Acknowledgements}
+The authors thank the Department of Chemical Engineering, National Institute of Technology Rourkela, for computational resources and supervision.
+
+\renewcommand{\bibfont}{\small}
+\bibliographystyle{unsrtnat}
+{\small\bibliography{refs}}
+
+\end{document}
