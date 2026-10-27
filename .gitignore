@@ -21,3 +21,7 @@ artifacts/md/_dev_run/
 # which src/components/model_exporter.py writes from this file. Rebuild it with
 # python -m src.pipeline.train_pipeline.
 artifacts/best_ml_model.pkl
+
+# E5 keeps the raw ChEMBL pages per isoform so an interrupted re-fetch resumes.
+# 14 MB of JSON that results/e5_raw_activities.csv.gz already summarises.
+results/e5_cache/

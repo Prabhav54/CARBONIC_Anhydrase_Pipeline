@@ -1,0 +1,130 @@
+CA I (P00915 -> CHEMBL261):
+    500/10391
+    1000/10391
+    1500/10391
+    2000/10391
+    2500/10391
+    3000/10391
+    3500/10391
+    4000/10391
+    4500/10391
+    5000/10391
+    5500/10391
+    6000/10391
+    6500/10391
+    7000/10391
+    7500/10391
+    8000/10391
+    8500/10391
+    9000/10391
+    9500/10391
+    10000/10391
+    10391/10391
+  raw 10391, kept 10309, molecules 7325, documents 600
+CA II (P00918 -> CHEMBL205):
+    500/12235
+    1000/12235
+    1500/12235
+    2000/12235
+    2500/12235
+    3000/12235
+    3500/12235
+    4000/12235
+    4500/12235
+    5000/12235
+    5500/12235
+    6000/12235
+    6500/12235
+    7000/12235
+    7500/12235
+    8000/12235
+    8500/12235
+    9000/12235
+    9500/12235
+    10000/12235
+    10500/12235
+    11000/12235
+    11500/12235
+    12000/12235
+    12235/12235
+  raw 12235, kept 12121, molecules 8353, documents 692
+CA III (P07451 -> CHEMBL2885):
+    122/122
+  raw 122, kept 119, molecules 103, documents 26
+CA IV (P22748 -> CHEMBL3729):
+    500/1712
+    1000/1712
+    1500/1712
+    1712/1712
+  raw 1712, kept 1698, molecules 1489, documents 129
+CA VA (P35218 -> CHEMBL4789):
+    500/684
+    684/684
+  raw 684, kept 681, molecules 550, documents 72
+CA VB (Q9Y2D0 -> CHEMBL3969):
+    500/503
+    503/503
+  raw 503, kept 500, molecules 404, documents 54
+CA VI (P23280 -> CHEMBL3025):
+    364/364
+  raw 364, kept 359, molecules 217, documents 45
+CA VII (P43166 -> CHEMBL2326):
+    500/1549
+    1000/1549
+    1500/1549
+    1549/1549
+  raw 1549, kept 1546, molecules 1324, documents 113
+CA IX (Q16790 -> CHEMBL3594):
+    500/7241
+    1000/7241
+    1500/7241
+    2000/7241
+    2500/7241
+    3000/7241
+    3500/7241
+    4000/7241
+    4500/7241
+    5000/7241
+    5500/7241
+    6000/7241
+    6500/7241
+    7000/7241
+    7241/7241
+  raw 7241, kept 7226, molecules 6007, documents 444
+CA XII (O43570 -> CHEMBL3242):
+    500/5403
+    1000/5403
+    1500/5403
+    retrying in 3s after URLError
+    2000/5403
+    2500/5403
+    3000/5403
+    3500/5403
+    4000/5403
+    4500/5403
+    5000/5403
+    5403/5403
+  raw 5403, kept 5400, molecules 4730, documents 327
+CA XIII (Q8N1Q1 -> CHEMBL3912):
+    159/159
+  raw 159, kept 156, molecules 131, documents 28
+CA XIV (Q9ULX7 -> CHEMBL3510):
+    500/762
+    762/762
+  raw 762, kept 759, molecules 620, documents 68
+
+totals:
+  chembl_raw_total_count               41125
+  raw_returned                         41125
+  dropped_unparsable_smiles            245
+  dropped_no_pchembl                   0
+  dropped_out_of_range                 6
+  kept_measurements                    40874
+  pairs_after_median_aggregation       31253
+  unique_molecules                     9536
+  unique_documents                     727
+  ki_kept                              38727
+  ic50_kept                            2147
+
+wrote results/e5_raw_activities.csv.gz and results/e5_filter_cascade.json
+EXIT=0

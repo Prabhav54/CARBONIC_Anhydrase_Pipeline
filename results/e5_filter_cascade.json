@@ -1,0 +1,174 @@
+{
+  "per_isoform": {
+    "CA I": {
+      "chembl_raw_total_count": 10391,
+      "chembl_target": "CHEMBL261",
+      "dropped_out_of_range": 3,
+      "dropped_unparsable_smiles": 79,
+      "kept": 10309,
+      "raw_returned": 10391,
+      "types_kept": {
+        "IC50": 388,
+        "Ki": 9921
+      },
+      "unique_documents_kept": 600,
+      "unique_molecules_kept": 7325
+    },
+    "CA II": {
+      "chembl_raw_total_count": 12235,
+      "chembl_target": "CHEMBL205",
+      "dropped_out_of_range": 3,
+      "dropped_unparsable_smiles": 111,
+      "kept": 12121,
+      "raw_returned": 12235,
+      "types_kept": {
+        "IC50": 1176,
+        "Ki": 10945
+      },
+      "unique_documents_kept": 692,
+      "unique_molecules_kept": 8353
+    },
+    "CA III": {
+      "chembl_raw_total_count": 122,
+      "chembl_target": "CHEMBL2885",
+      "dropped_unparsable_smiles": 3,
+      "kept": 119,
+      "raw_returned": 122,
+      "types_kept": {
+        "IC50": 2,
+        "Ki": 117
+      },
+      "unique_documents_kept": 26,
+      "unique_molecules_kept": 103
+    },
+    "CA IV": {
+      "chembl_raw_total_count": 1712,
+      "chembl_target": "CHEMBL3729",
+      "dropped_unparsable_smiles": 14,
+      "kept": 1698,
+      "raw_returned": 1712,
+      "types_kept": {
+        "IC50": 37,
+        "Ki": 1661
+      },
+      "unique_documents_kept": 129,
+      "unique_molecules_kept": 1489
+    },
+    "CA IX": {
+      "chembl_raw_total_count": 7241,
+      "chembl_target": "CHEMBL3594",
+      "dropped_unparsable_smiles": 15,
+      "kept": 7226,
+      "raw_returned": 7241,
+      "types_kept": {
+        "IC50": 344,
+        "Ki": 6882
+      },
+      "unique_documents_kept": 444,
+      "unique_molecules_kept": 6007
+    },
+    "CA VA": {
+      "chembl_raw_total_count": 684,
+      "chembl_target": "CHEMBL4789",
+      "dropped_unparsable_smiles": 3,
+      "kept": 681,
+      "raw_returned": 684,
+      "types_kept": {
+        "IC50": 42,
+        "Ki": 639
+      },
+      "unique_documents_kept": 72,
+      "unique_molecules_kept": 550
+    },
+    "CA VB": {
+      "chembl_raw_total_count": 503,
+      "chembl_target": "CHEMBL3969",
+      "dropped_unparsable_smiles": 3,
+      "kept": 500,
+      "raw_returned": 503,
+      "types_kept": {
+        "IC50": 1,
+        "Ki": 499
+      },
+      "unique_documents_kept": 54,
+      "unique_molecules_kept": 404
+    },
+    "CA VI": {
+      "chembl_raw_total_count": 364,
+      "chembl_target": "CHEMBL3025",
+      "dropped_unparsable_smiles": 5,
+      "kept": 359,
+      "raw_returned": 364,
+      "types_kept": {
+        "IC50": 1,
+        "Ki": 358
+      },
+      "unique_documents_kept": 45,
+      "unique_molecules_kept": 217
+    },
+    "CA VII": {
+      "chembl_raw_total_count": 1549,
+      "chembl_target": "CHEMBL2326",
+      "dropped_unparsable_smiles": 3,
+      "kept": 1546,
+      "raw_returned": 1549,
+      "types_kept": {
+        "IC50": 5,
+        "Ki": 1541
+      },
+      "unique_documents_kept": 113,
+      "unique_molecules_kept": 1324
+    },
+    "CA XII": {
+      "chembl_raw_total_count": 5403,
+      "chembl_target": "CHEMBL3242",
+      "dropped_unparsable_smiles": 3,
+      "kept": 5400,
+      "raw_returned": 5403,
+      "types_kept": {
+        "IC50": 122,
+        "Ki": 5278
+      },
+      "unique_documents_kept": 327,
+      "unique_molecules_kept": 4730
+    },
+    "CA XIII": {
+      "chembl_raw_total_count": 159,
+      "chembl_target": "CHEMBL3912",
+      "dropped_unparsable_smiles": 3,
+      "kept": 156,
+      "raw_returned": 159,
+      "types_kept": {
+        "Ki": 156
+      },
+      "unique_documents_kept": 28,
+      "unique_molecules_kept": 131
+    },
+    "CA XIV": {
+      "chembl_raw_total_count": 762,
+      "chembl_target": "CHEMBL3510",
+      "dropped_unparsable_smiles": 3,
+      "kept": 759,
+      "raw_returned": 762,
+      "types_kept": {
+        "IC50": 29,
+        "Ki": 730
+      },
+      "unique_documents_kept": 68,
+      "unique_molecules_kept": 620
+    }
+  },
+  "totals": {
+    "chembl_raw_total_count": 41125,
+    "dropped_no_pchembl": 0,
+    "dropped_out_of_range": 6,
+    "dropped_unparsable_smiles": 245,
+    "ic50_kept": 2147,
+    "kept_measurements": 40874,
+    "ki_kept": 38727,
+    "pairs_after_median_aggregation": 31253,
+    "raw_returned": 41125,
+    "unique_documents": 727,
+    "unique_molecules": 9536
+  }
+}
