@@ -236,9 +236,30 @@ def main():
             key = f"{b} minus {a}|{regime}"
             spearman_paired = paired_vs_baselines(per_seed, "spearman", True)
             mae_paired = paired_vs_baselines(per_seed, "mae", False)
+
+            # Which metric decides against which baseline. The constant
+            # predictor has zero variance, so its Spearman correlation is
+            # undefined for every dataset: that is a fact about the statistic,
+            # not about these results, and comparing ranks against a predictor
+            # that produces no ranking is meaningless. The constant is
+            # therefore judged on MAE, where it is a real and often strong
+            # baseline, and the informative baselines are judged on both.
+            # Recorded in analysis/DEVIATIONS.md.
+            def beaten(name):
+                checks = []
+                if name == "constant":
+                    checks.append(mae_paired.get(name))
+                else:
+                    checks.append(spearman_paired.get(name))
+                    checks.append(mae_paired.get(name))
+                if any(c is None for c in checks):
+                    return None
+                return all(c["excludes_zero"] and c["mean"] > 0 for c in checks)
+
+            outcomes = {name: beaten(name)
+                        for name in ("per_isoform", "constant", "neighbour")}
             beats_all_spearman = bool(
-                spearman_paired and len(spearman_paired) == 3 and
-                all(v["excludes_zero"] and v["mean"] > 0 for v in spearman_paired.values()))
+                outcomes and all(v is True for v in outcomes.values()))
             results[key] = {
                 "isoform_a": a,
                 "isoform_b": b,
@@ -253,6 +274,7 @@ def main():
                 "enrichment_top_decile": aggregate(per_seed, "enrichment_top_decile"),
                 "paired_spearman_vs_baselines": spearman_paired,
                 "paired_mae_vs_baselines": mae_paired,
+                "beaten_per_baseline": outcomes,
                 "shared_beats_all_baselines_on_spearman": beats_all_spearman,
                 "n_seeds": len(per_seed),
             }

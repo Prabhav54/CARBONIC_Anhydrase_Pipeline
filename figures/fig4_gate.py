@@ -55,7 +55,7 @@ def main():
         ax.scatter(values, np.full(len(values), i) + jitter, s=7,
                    color=colour, alpha=0.55, linewidths=0, zorder=3)
 
-        box = ax.boxplot([values], positions=[i], vert=False, widths=0.52,
+        box = ax.boxplot([values], positions=[i], orientation="horizontal", widths=0.52,
                          showfliers=False, patch_artist=True, zorder=2)
         for patch in box["boxes"]:
             patch.set(facecolor="white", edgecolor=colour, linewidth=0.9, alpha=0.9)
@@ -81,6 +81,25 @@ def main():
     ax.grid(axis="x", color=style.GREY, alpha=0.25, lw=0.5, zorder=0)
     ax.set_axisbelow(True)
 
+    # One CA III split reaches R2 -2.13, which on a full-range axis squeezes
+    # every other isoform into the right third of the figure. The axis is cut
+    # instead, and each point left outside it is named with its value, so
+    # nothing is hidden by the choice.
+    left_limit = -1.15
+    ax.set_xlim(left_limit, 0.88)
+    for i, label in enumerate(labels):
+        values = np.array([d["r2"] for d in draws[label] if d["r2"] is not None])
+        outside = values[values < left_limit]
+        if outside.size:
+            ax.plot([left_limit + 0.012], [i], marker="<", markersize=4.5,
+                    color=style.VERMILLION, clip_on=False, zorder=5)
+            ax.annotate(f"{outside.size} split"
+                        f"{'s' if outside.size > 1 else ''} below, "
+                        f"lowest {outside.min():.2f}",
+                        (left_limit + 0.03, i), textcoords="offset points",
+                        xytext=(0, 7), fontsize=5.8, color=style.VERMILLION,
+                        ha="left", va="bottom")
+
     # Right-hand axis: the held-out size each verdict rests on.
     right = ax.twinx()
     right.set_ylim(ax.get_ylim())
@@ -97,12 +116,13 @@ def main():
         plt.Line2D([], [], marker="o", ls="", color=style.BLUE, markersize=4,
                    label="verdict stable across splits"),
     ]
-    ax.legend(handles=handles, loc="lower right", fontsize=6.5)
+    # Upper left: the one area of the panel no isoform's points reach.
+    ax.legend(handles=handles, loc="upper left", fontsize=6.5,
+              borderaxespad=0.4, handletextpad=0.4)
 
-    if any(t.endswith(" +") for t in ticklabels):
-        ax.text(0.0, -0.13, "+ verdict changes under the chosen rule "
-                            f"({chosen_name})", transform=ax.transAxes,
-                fontsize=6, color=style.GREY)
+    # The marker on a tick label is explained in the caption rather than in the
+    # figure, which keeps the plotting area clear of text that would sit on top
+    # of the data or collide with the axis label.
 
     style.save(fig, "fig4_gate")
 

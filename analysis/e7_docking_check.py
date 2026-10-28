@@ -45,8 +45,21 @@ from src.pipeline.ligand_prep import prepare_ligand
 from src.pipeline.receptor_prep import BOX_SIZE
 
 # Reuse the test suite's helpers rather than reimplementing RMSD, so the paper
-# and the tests cannot disagree about what was measured.
-from tests.test_docking import best_rmsd_to_crystal, crystal_pose
+# and the tests cannot disagree about what was measured. `tests/` is not a
+# package and should not become one, because that would change how pytest
+# collects it, so the module is loaded by path.
+def _test_docking_module():
+    import importlib.util
+    path = os.path.join("tests", "test_docking.py")
+    spec = importlib.util.spec_from_file_location("ca_test_docking", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_helpers = _test_docking_module()
+best_rmsd_to_crystal = _helpers.best_rmsd_to_crystal
+crystal_pose = _helpers.crystal_pose
 
 ACETAZOLAMIDE = "CC(=O)Nc1nnc(s1)S(=O)(=O)N"
 ETHOXZOLAMIDE = "CCOc1ccc2nc(sc2c1)S(=O)(=O)N"
@@ -97,6 +110,36 @@ def redock_with_zinc(pdb_id, resname, smiles):
     }
 
 
+#: AutoDock4 writes metal types in upper case; stock Vina wants them in the
+#: element's own capitalisation and rejects the file otherwise.
+_METAL_TYPES = {"ZN": "Zn", "MG": "Mg", "MN": "Mn", "CA": "Ca", "FE": "Fe",
+                "CU": "Cu", "NI": "Ni", "CO": "Co", "CD": "Cd", "HG": "Hg"}
+
+
+def _vina_typed_receptor(path):
+    """A copy of the receptor PDBQT whose metal atom types stock Vina accepts.
+
+    Only columns 77 to 79, the AutoDock atom type, are touched. Coordinates,
+    occupancies and partial charges are copied through unchanged, so the only
+    difference between this receptor and the one the deployed path docks into
+    is how the metal is named.
+    """
+    out = os.path.join(os.path.dirname(path) or ".",
+                       os.path.basename(path).replace(".pdbqt", "") + "_vinatype.pdbqt")
+    changed = 0
+    with open(path) as src, open(out, "w") as dst:
+        for line in src:
+            if line.startswith(("ATOM", "HETATM")) and len(line) >= 79:
+                kind = line[77:79].strip().upper()
+                if kind in _METAL_TYPES:
+                    line = line[:77] + _METAL_TYPES[kind].ljust(2) + line[79:]
+                    changed += 1
+            dst.write(line)
+    if not changed:
+        raise RuntimeError(f"no metal atom type found to retype in {path}")
+    return out
+
+
 def redock_without_zinc(pdb_id, resname, smiles):
     """The control: stock Vina scoring, no zinc pseudo-atoms, same box.
 
@@ -108,8 +151,15 @@ def redock_without_zinc(pdb_id, resname, smiles):
     engine = get_engine(pdb_id)
     centre = list(engine.receptor.box_centre)
 
+    # The receptor PDBQT types its metal as `ZN`, which is what AutoDock4 and
+    # the AD4Zn maps expect. Stock Vina's parser is case-sensitive and wants
+    # `Zn`, so it refuses the same file. Only the two type characters are
+    # rewritten: the zinc stays exactly where it is, with the same charge, so
+    # the control removes the zinc *force field* and not the zinc.
+    receptor_path = _vina_typed_receptor(engine.receptor.path)
+
     vina = Vina(sf_name="vina", cpu=1, seed=42, verbosity=0)
-    vina.set_receptor(engine.receptor.path)
+    vina.set_receptor(receptor_path)
     vina.compute_vina_maps(center=centre, box_size=[BOX_SIZE] * 3)
 
     ligand, serial_to_idx, sulfonamide_n = prepare_ligand(smiles)

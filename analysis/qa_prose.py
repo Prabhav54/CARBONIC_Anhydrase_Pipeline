@@ -111,16 +111,34 @@ def strip_latex(text):
 
 
 def sentences_of(text):
-    """Prose sentences with the line each starts on."""
-    found = []
+    """Prose sentences with the line each starts on.
+
+    Lines are joined into paragraphs before splitting, because LaTeX source
+    wraps a sentence across several lines and splitting per line would measure
+    line length rather than sentence length. Paragraphs break on a blank line
+    or on a sectioning command.
+    """
+    paragraphs, current, start = [], [], 1
     for lineno, line in enumerate(text.split("\n"), 1):
         stripped = line.strip()
-        if not stripped:
+        breaks = not stripped or stripped.startswith("\\")
+        if breaks:
+            if current:
+                paragraphs.append((start, " ".join(current)))
+                current = []
             continue
-        for sentence in SENTENCE_END.split(stripped):
+        if not current:
+            start = lineno
+        current.append(stripped)
+    if current:
+        paragraphs.append((start, " ".join(current)))
+
+    found = []
+    for index, (lineno, paragraph) in enumerate(paragraphs):
+        for sentence in SENTENCE_END.split(paragraph):
             sentence = sentence.strip()
             if len(sentence.split()) >= 3:
-                found.append((lineno, sentence))
+                found.append((lineno, sentence, index))
     return found
 
 
@@ -171,16 +189,20 @@ def check_file(path):
                 (lineno, f"'{token}': {line.strip()[:90]}"))
 
     sentences = sentences_of(prose)
-    lengths = [len(s.split()) for _, s in sentences]
-    for lineno, sentence in sentences:
+    lengths = [len(s.split()) for _, s, _ in sentences]
+    for lineno, sentence, _ in sentences:
         n = len(sentence.split())
         if n > 45:
             problems["long_sentences"].append(
                 (lineno, f"{n} words: {sentence[:90]}"))
 
-    run, previous = 1, None
-    for lineno, sentence in sentences:
+    # A run of openers is counted within a paragraph. Two paragraphs that
+    # happen to start the same way are not the pattern this check is for.
+    run, previous, previous_para = 1, None, None
+    for lineno, sentence, para in sentences:
         first = re.sub(r"[^\w]", "", sentence.split()[0]).lower()
+        if para != previous_para:
+            run, previous = 1, None
         if first and first == previous:
             run += 1
             if run > 2:
@@ -188,7 +210,7 @@ def check_file(path):
                     (lineno, f"'{first}' starts {run} consecutive sentences"))
         else:
             run = 1
-        previous = first
+        previous, previous_para = first, para
 
     stats = {
         "n_sentences": len(lengths),

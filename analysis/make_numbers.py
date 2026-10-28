@@ -111,6 +111,71 @@ MACROS = [
     ("GateSplitsScaffold", "e4_gate_stability.values.n_splits_scaffold", integer),
     ("GateRsqBar", "e4_gate_stability.values.r2_bar", fixed(2)),
     ("GateMinMeasurements", "e4_gate_stability.values.min_measurements", integer),
+    # The two isoforms whose verdict is decided by the draw.
+    ("CaSixPassProbability", "e4_gate_stability.values.distribution_molecule.CA VI.frac_above_bar", percent(0)),
+    ("CaSixRsqMin", "e4_gate_stability.values.distribution_molecule.CA VI.r2_min", fixed(2)),
+    ("CaSixRsqMax", "e4_gate_stability.values.distribution_molecule.CA VI.r2_max", fixed(2)),
+    ("CaSixTestMolecules", "e4_gate_stability.values.distribution_molecule.CA VI.n_test_molecules_mean", integer),
+    ("CaThreePassProbability", "e4_gate_stability.values.distribution_molecule.CA III.frac_above_bar", percent(0)),
+    ("CaThreeRsqMin", "e4_gate_stability.values.distribution_molecule.CA III.r2_min", fixed(2)),
+    ("CaThreeRsqMax", "e4_gate_stability.values.distribution_molecule.CA III.r2_max", fixed(2)),
+    ("CaThreeTestMolecules", "e4_gate_stability.values.distribution_molecule.CA III.n_test_molecules_mean", integer),
+    ("CaThirteenTestMolecules", "e4_gate_stability.values.distribution_molecule.CA XIII.n_test_molecules_mean", integer),
+    ("CaThirteenRsqSd", "e4_gate_stability.values.distribution_molecule.CA XIII.r2_sd", fixed(2)),
+    ("CaTwoRsqSd", "e4_gate_stability.values.distribution_molecule.CA II.r2_sd", fixed(3)),
+    ("CaTwoTestMolecules", "e4_gate_stability.values.distribution_molecule.CA II.n_test_molecules_mean", integer),
+    # The deployed rule against the rule the selection order picked.
+    ("DeployedFlipRate", "e4_gate_stability.values.rules_molecule.a_deployed.mean_flip_rate", fixed(3)),
+    ("DeployedUnstable", "e4_gate_stability.values.rules_molecule.a_deployed.n_unstable_isoforms", integer),
+    ("DeployedCoverage", "e4_gate_stability.values.rules_molecule.a_deployed.coverage", integer),
+    ("ChosenFlipRate", "e4_gate_stability.values.rules_molecule.b_min_n_50.mean_flip_rate", fixed(3)),
+    ("ChosenCoverage", "e4_gate_stability.values.rules_molecule.b_min_n_50.coverage", integer),
+    ("CiLowerFlipRate", "e4_gate_stability.values.rules_molecule.c_ci_lower.mean_flip_rate", fixed(3)),
+    ("CiLowerCoverage", "e4_gate_stability.values.rules_molecule.c_ci_lower.coverage", integer),
+    ("MajorityCoverage", "e4_gate_stability.values.rules_molecule.d_majority90.coverage", integer),
+    # Cross-split agreement per rule, read from the ranked table so the figures
+    # quoted in the prose are the ones the selection order acted on.
+    ("ChosenAgreement", "e4_gate_stability.values.ranked_rules", lambda rows: percent(0)(
+        next(r["cross_split_agreement"] for r in rows if r["rule"] == "b_min_n_50"))),
+    ("DeployedAgreement", "e4_gate_stability.values.ranked_rules", lambda rows: percent(0)(
+        next(r["cross_split_agreement"] for r in rows if r["rule"] == "a_deployed"))),
+    ("MajorityAgreement", "e4_gate_stability.values.ranked_rules", lambda rows: percent(0)(
+        next(r["cross_split_agreement"] for r in rows if r["rule"] == "d_majority90"))),
+
+    # E6 and E7 values quoted in the prose
+    ("SelSurvivingPairs", "e6_selectivity.values.verdicts.pairs_where_shared_beats_all_baselines_scaffold_split",
+     lambda v: str(len(v))),
+    ("ZincSweepMin", "e7_docking_check.values.zinc_coordination",
+     lambda d: f"{min(r['min_zinc_distance_A'] for r in d.values() if 'error' not in r):.2f}"),
+    ("ZincSweepMax", "e7_docking_check.values.zinc_coordination",
+     lambda d: f"{max(r['min_zinc_distance_A'] for r in d.values() if 'error' not in r):.2f}"),
+    ("ZincSweepCount", "e7_docking_check.values.zinc_coordination",
+     lambda d: str(sum(1 for r in d.values() if 'error' not in r))),
+
+    # Median pAffinity for the two isoforms contrasted when explaining the score
+    ("MedianCaTwelve", "e1_data_audit.values.per_isoform.CA XII.pAffinity_median", fixed(2)),
+    ("MedianCaOne", "e1_data_audit.values.per_isoform.CA I.pAffinity_median", fixed(2)),
+    # The three thin isoforms, summed, for the limitation that names them
+    ("ThinIsoformMolecules", "e1_data_audit.values.per_isoform",
+     lambda d: f"{sum(d[k]['molecules'] for k in ('CA III', 'CA VI', 'CA XIII')):,}"),
+
+    # E2 novelty tiers, the two extremes
+    ("TierLowRsq", "e2_splits_novelty.values.novelty.tiers.<0.40.r2_pooled", fixed(2)),
+    ("TierLowN", "e2_splits_novelty.values.novelty.tiers.<0.40.n_pooled", integer),
+    ("TierHighRsq", "e2_splits_novelty.values.novelty.tiers.>=0.85.r2_pooled", fixed(2)),
+    ("TierHighN", "e2_splits_novelty.values.novelty.tiers.>=0.85.n_pooled", integer),
+
+    # E5 headroom on the best measured isoform
+    ("CaTwoCeiling", "e5_noise_ceiling.values.observed_vs_ceiling.CA II.r2_ceiling", fixed(2)),
+    ("CaTwoObserved", "e5_noise_ceiling.values.observed_vs_ceiling.CA II.observed_r2", fixed(2)),
+    ("CaTwoHeadroom", "e5_noise_ceiling.values.observed_vs_ceiling.CA II.headroom", fixed(2)),
+
+    # E6, the pair that matters clinically
+    ("SelIxIiShared", "e6_selectivity.values.pairs.CA IX minus CA II|scaffold.spearman.shared.mean", fixed(2)),
+    ("SelIxIiPerIsoform", "e6_selectivity.values.pairs.CA IX minus CA II|scaffold.spearman.per_isoform.mean", fixed(2)),
+    ("SelIxIiNeighbour", "e6_selectivity.values.pairs.CA IX minus CA II|scaffold.spearman.neighbour.mean", fixed(2)),
+    ("SelIxIiN", "e6_selectivity.values.pairs.CA IX minus CA II|scaffold.n_test_shared_mean", integer),
+    ("SelQualifyingPairs", "e1_data_audit.values.e6_qualifying_pairs", lambda v: str(len(v))),
 
     # E5, the noise ceiling
     ("RepeatedPairs", "e5_noise_ceiling.values.n_pairs_with_2_or_more_documents", integer),
@@ -133,6 +198,15 @@ MACROS = [
     ("RedockEzlRmsd", "e7_docking_check.values.redocking.3MDZ.closest_pose_rmsd_A", fixed(2)),
     ("NoZincAzmRmsd", "e7_docking_check.values.no_zinc_control.3HS4.closest_pose_rmsd_A", fixed(2)),
     ("NoZincEzlRmsd", "e7_docking_check.values.no_zinc_control.3MDZ.closest_pose_rmsd_A", fixed(2)),
+    # The zinc force field's effect is on ranking, not on whether a near-native
+    # pose is generated at all, so the rank-1 numbers carry the claim.
+    ("NoZincAzmRankOneRmsd", "e7_docking_check.values.no_zinc_control.3HS4.rank1_rmsd_A", fixed(2)),
+    ("NoZincAzmZincDistance", "e7_docking_check.values.no_zinc_control.3HS4.rank1_zinc_distance_A", fixed(2)),
+    ("RedockAzmRank", "e7_docking_check.values.redocking.3HS4.closest_pose_rank", passthrough),
+    ("NoZincAzmRank", "e7_docking_check.values.no_zinc_control.3HS4.closest_pose_rank", passthrough),
+    ("RedockEzlRankOneRmsd", "e7_docking_check.values.redocking.3MDZ.rank1_rmsd_A", fixed(2)),
+    ("RedockEzlZincDistance", "e7_docking_check.values.redocking.3MDZ.rank1_zinc_distance_A", fixed(2)),
+    ("NoZincEzlZincDistance", "e7_docking_check.values.no_zinc_control.3MDZ.rank1_zinc_distance_A", fixed(2)),
 
     # E8, the server
     ("PredictOneSeconds", "e8_server_facts.values.predict_one_molecule.timing.median_s", fixed(1)),

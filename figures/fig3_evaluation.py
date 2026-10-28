@@ -63,16 +63,39 @@ def main():
                     elinewidth=0.7, capsize=1.8, zorder=4)
 
     ax.axhline(0.30, color=style.VERMILLION, lw=0.9, ls="--", zorder=2)
-    ax.text(len(labels) - 0.4, 0.315, "gate bar 0.30", fontsize=6,
-            color=style.VERMILLION, ha="right")
     ax.axhline(0, color="black", lw=0.6)
+
+    # CA III's scaffold-split range reaches below -3, which would flatten every
+    # other isoform into a band a few pixels tall. The axis is cut and the
+    # isoforms that run past it are labelled with their actual minimum, so the
+    # cut hides nothing.
+    bottom = -0.65
+    ax.set_ylim(bottom, 0.92)
+
+    for offset, regime in ((-width / 2, "molecule"), (width / 2, "scaffold")):
+        rows = regimes[regime]["per_isoform"]
+        for xi, label in zip(x, labels):
+            if label not in rows:
+                continue
+            low = rows[label]["r2_min"]
+            if low < bottom:
+                ax.plot([xi + offset], [bottom + 0.02], marker="v", markersize=3.6,
+                        color=style.REGIME_COLOUR[regime], clip_on=False, zorder=5)
+                ax.annotate(f"{low:.1f}", (xi + offset, bottom + 0.02),
+                            textcoords="offset points", xytext=(0, 5),
+                            fontsize=5.4, color=style.REGIME_COLOUR[regime],
+                            ha="center")
 
     ax.set_xticks(x)
     ax.set_xticklabels(labels, rotation=90)
     ax.set_ylabel("test $R^2$")
-    ax.set_title("(a) per-isoform accuracy by split, bars span the seed range",
-                 loc="left", fontweight="bold")
-    ax.legend(loc="lower left", ncol=1)
+    ax.set_title("(a) accuracy by split", loc="left", fontweight="bold")
+    # The gate bar goes in the legend rather than as text on the panel, where
+    # it landed on top of the bars.
+    handles, legend_labels = ax.get_legend_handles_labels()
+    handles.append(plt.Line2D([], [], color=style.VERMILLION, ls="--", lw=0.9))
+    legend_labels.append("gate bar $R^2$ = 0.30")
+    ax.legend(handles, legend_labels, loc="lower left", ncol=1)
     ax.grid(axis="y", color=style.GREY, alpha=0.25, lw=0.5, zorder=0)
     ax.set_axisbelow(True)
 
@@ -94,17 +117,19 @@ def main():
                     markersize=3.4, zorder=3)
         ax.plot(xs, values, color=style.BLUE, lw=0.9, zorder=2)
 
-        for xi, value, n in zip(xs, values, counts):
-            ax.annotate(f"n={n:,}", (xi, value), textcoords="offset points",
-                        xytext=(0, -11), ha="center", fontsize=6,
+        # Counts sit above each point, clear of both the line and the rotated
+        # tick labels below.
+        for xi, value, upper, n in zip(xs, values, his, counts):
+            ax.annotate(f"n={n:,}", (xi, upper), textcoords="offset points",
+                        xytext=(0, 4), ha="center", fontsize=5.8,
                         color=style.GREY)
 
         ax.set_xticks(xs)
         ax.set_xticklabels(tiers, rotation=45, ha="right")
         ax.set_xlabel("maximum Tanimoto similarity to training")
+        ax.margins(y=0.14)
         ax.set_ylabel("test $R^2$")
-        ax.set_title("(b) accuracy against molecular novelty",
-                     loc="left", fontweight="bold")
+        ax.set_title("(b) accuracy by novelty", loc="left", fontweight="bold")
         ax.grid(axis="y", color=style.GREY, alpha=0.25, lw=0.5, zorder=0)
         ax.set_axisbelow(True)
         ax.axhline(0.30, color=style.VERMILLION, lw=0.9, ls="--", zorder=1)

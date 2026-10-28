@@ -25,3 +25,10 @@ artifacts/best_ml_model.pkl
 # E5 keeps the raw ChEMBL pages per isoform so an interrupted re-fetch resumes.
 # 14 MB of JSON that results/e5_raw_activities.csv.gz already summarises.
 results/e5_cache/
+
+# LaTeX build products; main.pdf is kept because it is the deliverable.
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
