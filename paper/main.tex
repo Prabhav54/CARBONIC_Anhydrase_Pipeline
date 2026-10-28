@@ -16,6 +16,9 @@
 \usepackage[utf8]{inputenc}
 \usepackage{mathptmx}                 % Times body, as NAR sets it
 \usepackage[scaled=0.92]{helvet}      % Helvetica for headings and abstract
+% Courier for \texttt and \url. Without it LaTeX falls back to a bitmap
+% typewriter face, which embeds as Type 3 and fails the "fonts embedded" check.
+\usepackage[scaled=0.86]{couriers}
 \usepackage[letterpaper,top=2.1cm,bottom=2.4cm,left=1.8cm,right=1.8cm,
             columnsep=0.68cm]{geometry}
 \usepackage{graphicx,booktabs,amsmath,amssymb,array,caption,titlesec,xcolor}
