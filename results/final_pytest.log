@@ -1,0 +1,10 @@
+........................................................................ [ 57%]
+......................................................                   [100%]
+=============================== warnings summary ===============================
+../../../../home/prabhav/ca-venv/lib/python3.12/site-packages/_pytest/cacheprovider.py:475
+  /home/prabhav/ca-venv/lib/python3.12/site-packages/_pytest/cacheprovider.py:475: PytestCacheWarning: cache could not write path /mnt/d/ML projects/CARBONIC_Anhydrase_Pipeline/.pytest_cache/v/cache/nodeids: [Errno 13] Permission denied: '/mnt/d/ML projects/CARBONIC_Anhydrase_Pipeline/.pytest_cache/v/cache/nodeids'
+    config.cache.set("cache/nodeids", sorted(self.cached_nodeids))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+126 passed, 1 warning in 545.60s (0:09:05)
+EXIT=0

@@ -1,0 +1,11 @@
+config,regime,r2_mean,r2_sd,n_seeds,n_test_mean
+fp,molecule,0.41,0.0108,5,6272
+onehot,molecule,0.6614,0.0095,5,6272
+descriptors,molecule,0.6705,0.0076,5,6272
+shuffled,molecule,0.6671,0.0074,5,6272
+per_isoform,molecule,0.6759,0.0045,5,6272
+fp,scaffold,0.2719,0.0169,5,7481
+onehot,scaffold,0.4781,0.0112,5,7481
+descriptors,scaffold,0.482,0.0222,5,7481
+shuffled,scaffold,0.4814,0.0218,5,7481
+per_isoform,scaffold,0.4804,0.0185,5,7481

@@ -1,0 +1,38 @@
+re-docking 3HS4 (human CA II with acetazolamide) with the zinc force field
+[06:12:49] WARNING: More than one matching pattern found - picking one
+
+Typical usage:
+   python zinc_pseudo.py -r receptor.pdbqt
+Options:
+   -r   input receptor filename
+   -o   output receptor filename | default = "input"_TZ.pdbqt
+   -h   print this help message and exit
+   -a   print "about" message and exit
+  closest 1.713 A at rank 3, rank-1 1.745 A, N-Zn 1.94 A
+re-docking 3HS4 without the zinc force field
+[06:13:04] WARNING: More than one matching pattern found - picking one
+
+  closest 1.375 A at rank 2, rank-1 5.24 A, N-Zn 5.79 A
+re-docking 3MDZ (human CA VII with ethoxzolamide) with the zinc force field
+[06:14:56] WARNING: More than one matching pattern found - picking one
+
+  closest 1.134 A at rank 1, rank-1 1.134 A, N-Zn 1.96 A
+re-docking 3MDZ without the zinc force field
+[06:15:19] WARNING: More than one matching pattern found - picking one
+
+  closest 1.399 A at rank 1, rank-1 1.399 A, N-Zn 2.86 A
+zinc coordination check: 3HS4
+  CA II: min N-Zn 1.94 A, coordinates = True
+zinc coordination check: 1JCZ
+  CA XII: min N-Zn 2.07 A, coordinates = True
+zinc coordination check: 3D0N
+  CA XIII: min N-Zn 2.09 A, coordinates = True
+zinc coordination check: 1ZNC
+  CA IV: min N-Zn 2.05 A, coordinates = True
+zinc coordination check: 2CAB
+  CA I: min N-Zn 1.99 A, coordinates = True
+
+effect of the zinc force field on the closest recovered pose:
+  3HS4: 1.713 A with, 1.375 A without (difference -0.338 A)
+  3MDZ: 1.134 A with, 1.399 A without (difference +0.265 A)
+EXIT=0
