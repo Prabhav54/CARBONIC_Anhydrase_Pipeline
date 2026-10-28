@@ -30,11 +30,18 @@ the figure scripts).
 | Exit code | 0 |
 | Wall time | 507.52 s (8 m 28 s) |
 
-The 7 skips are all `tests/test_ligand_prep.py:46`,
+The 7 skips were all `tests/test_ligand_prep.py:46`,
 `test_atom_types_and_torsions_match_meeko`, parameterised over 7 drug SMILES
 and skipped by `pytest.importorskip("meeko", reason="dev-only dependency")`.
 They compare this project's PDBQT ligand preparation against meeko's. Nothing
-else is skipped, and no test is expected-fail or xfail.
+else was skipped, and no test is expected-fail or xfail.
+
+**Update, 27 October 2026.** meeko 0.8.0 was installed into the analysis
+environment, together with `gemmi`, which meeko imports but does not declare in
+a way pip resolved here. All 7 formerly skipped tests pass: this project's
+PDBQT atom types and torsion counts match meeko's on all seven drugs, including
+acetazolamide, methazolamide, dorzolamide and ethoxzolamide. The suite is now
+126 passed, 0 skipped. The final run is logged at `results/final_pytest.log`.
 
 Two passing tests matter for the methods section, because they establish that
 the server's inference path is not an approximation:
@@ -309,5 +316,5 @@ execution produces them:
 1. Internal key names still say pIC50 where the quantity is pAffinity: `pic50_quantiles` and `family_pic50_quantiles` in `isoforms.json`, read at `isoforms.py:39` and `:132`. Cosmetic in the data, but the paper must not inherit the name.
 2. No minimum held-out size in the gate (section 5).
 3. `document_chembl_id` is not retained by the curation script, so E5 needs a re-fetch (section 2).
-4. Seven ligand-preparation tests are skipped for a missing dev-only dependency (meeko); installing it would close the only gap in the suite.
+4. ~~Seven ligand-preparation tests are skipped for a missing dev-only dependency (meeko)~~. Resolved on 27 October 2026: meeko and gemmi were installed and all seven now pass.
 5. The 205 MB `artifacts/best_ml_model.pkl` is deliberately outside the repository (commit `f0db9ad`), so a rebuild from a clean clone needs retraining or the exported `ensemble.npz`.

@@ -118,13 +118,13 @@ These matter if you intend to rely on the numbers.
 
 **Potency predictions are interpolation, not discovery.** On a split grouped by
 molecule, the ensemble reaches **R2 0.671, MAE 0.487** across 31,253
-measurements and twelve isoforms. Per isoform it ranges from 0.46 (CA VA) to
-0.71 (CA XIII). There is no scaffold-split validation, so expect optimistic
-numbers for chemistry resembling the training set. A high score for a marketed
+ligand-isoform pairs, drawn from 40,874 measurements, and twelve isoforms. Per isoform it ranges from 0.46 (CA VA) to
+0.71 (CA XIII). A scaffold-grouped split gives 0.482, so these numbers are optimistic
+for chemistry resembling the training set. A high score for a marketed
 sulfonamide is a sanity check, not a finding.
 
 **Affinities pool IC50 and Ki.** Carbonic anhydrase inhibition is overwhelmingly
-reported as Ki from stopped-flow assays: of the 31,253 measurements, about 96%
+reported as Ki from stopped-flow assays: of the 40,874 measurements, 94.7%
 are Ki. Restricting to IC50 would discard most of the literature, so both are
 used as ChEMBL's pChEMBL value and the column is named `pAffinity` rather than
 `pIC50` so nothing claims more than that.
@@ -331,12 +331,13 @@ python -m data_curation_scripts.build_isoform_features    # rebuilds the isoform
 previous training set held 8,825 measurements over nine isoforms and nothing at
 all for CA VB, CA VII and CA XII, so the app reported "no bioactivity data" for
 CA XII, a major tumour-associated target, while ChEMBL held 5,403 measurements
-against it. Refetching gives 31,253 measurements over 9,536 molecules and all
-twelve isoforms:
+against it. Refetching gives 40,874 measurements, collapsed by median into 31,253
+ligand-isoform pairs over 9,536 molecules, across all twelve isoforms:
 
 | | before | after |
 |---|---|---|
-| measurements | 8,825 | 31,253 |
+| ligand-isoform pairs | 8,825 | 31,253 |
+| raw measurements | 8,825 | 40,874 |
 | distinct molecules | 8,172 | 9,536 |
 | isoforms with any data | 9 | 12 |
 | isoforms scored | 6 | 10 |

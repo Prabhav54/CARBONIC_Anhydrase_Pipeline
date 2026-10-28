@@ -151,6 +151,7 @@ carries anything beyond an isoform label, measure how often a per-isoform
 verdict changes when the split changes, and compare candidate replacement
 rules chosen in advance. We then report what the deployed server does, with
 timings measured against the live deployment.
+Figure~\ref{fig:architecture} shows the system those measurements describe.
 
 Three results shape what the paper claims. The split the deployed model uses is
 lenient, and by a margin large enough to change how published carbonic
@@ -350,7 +351,7 @@ no further ADMET property is estimated. No molecular dynamics is run. Each of
 these absences was checked against the served page rather than assumed.
 
 % -------------------------------------------------------------- results
-\section{Results and Discussion}
+\section{Results}
 
 \subsection{The split decides most of the headline number}
 Under a random split of rows, the protocol much earlier work used, the forest
@@ -537,6 +538,75 @@ sulfonamide reached the zinc in every case, at \ZincSweepMin{} to
 Five structures are a protocol check and not a validation of docking accuracy
 in general.
 
+% ------------------------------------------------------------- discussion
+\section{Discussion}
+
+\subsection{A per-target verdict and a per-molecule domain answer different questions}
+Applicability domain methods ask whether a particular query molecule resembles
+the training set closely enough for a prediction about it to be meaningful, and
+recent carbonic anhydrase work applies them well \citep{elsayad2026b}. That
+question is about the molecule. The question this paper is about is different:
+given that a model covers twelve targets, is its competence the same for all
+twelve, and if not, does it say so. A molecule can sit squarely inside the
+chemical domain of the training set and still receive a prediction for CA III
+that rests on a hundred measurements and a test \Rsq{} that could be anywhere
+between $-2$ and $0.45$ depending on how the data was split.
+
+The two uncertainties are close to independent, and both matter. Our tier
+analysis is a per-molecule statement and our gate is a per-target one, and the
+server reports them side by side for that reason. Reporting only one of them
+leaves a user able to be confidently wrong in the other direction: either
+trusting a familiar molecule against a target the model has barely learned, or
+distrusting a well-learned target because the query happens to be unusual.
+
+\subsection{Why a molecule split is lenient for this family in particular}
+Grouping a split by molecule guarantees that no test molecule was seen in
+training, and in many domains that is close to sufficient. Carbonic anhydrase
+is a case where it is not. The medicinal chemistry of the family is dominated
+by primary sulfonamides elaborated into long congeneric series, so a held-out
+molecule typically differs from a training molecule by a substituent. The
+numbers bear this out directly:
+\PercentTestRowsOnTrainScaffold{}\% of held-out rows carry a scaffold that
+appears in training, and the median held-out molecule is
+\MedianMaxSimilarity{} Tanimoto similar to something the model has seen.
+
+The matched-molecule structure compounds it. Because
+\PercentMultiIsoform{}\% of molecules are measured against two or more
+isoforms, the analogue that leaks across the split is frequently the same
+compound measured against a different target, which a molecule-level grouping
+does not touch at all. Any family with congeneric series and multi-target
+measurement will behave this way, so the effect is not peculiar to these
+twelve proteins, only unusually large in them.
+
+\subsection{How carbonic anhydrase accuracy figures should be read}
+The practical consequence is that a headline \Rsq{} for this family is close to
+uninterpretable without its split protocol. The span we measure between a
+random split and a scaffold split, \Rsq{} \RandomSplitRsq{} down to
+\ScaffoldSplitRsq{}, is far larger than the differences usually reported
+between modelling methods on the same data. Two papers can therefore report
+numbers differing by 0.2 while using identical models on identical data, purely
+through evaluation design.
+
+That suggests a small and cheap convention. A paper on this family should state
+its split protocol in the abstract alongside the accuracy figure, and should
+report the distribution of held-out novelty rather than only a pooled score. We
+report both here, and we would treat any figure quoted without them as not yet
+comparable to ours.
+
+\subsection{What a reliability gate costs}
+Withholding is not free. Under the rule selected here, three of the twelve
+isoforms lose their potency score, and two of those, CA III and CA XIII, would
+have been scored by the shipped rule. A user screening against CA XIII now gets
+a structure, a docking run and no number, where previously they got a number
+with a flattering \Rsq{} attached to it. The honest accounting is that the
+previous number was not usable evidence and its apparent precision was
+misleading, but something is still lost: a weak ranking can beat no ranking.
+
+The defensible position is that the cost is recoverable and the alternative is
+not. An isoform withheld today becomes scored as soon as enough measurements
+exist, and the rule states exactly how many are needed. A score that was
+trusted and wrong leaves no trace for the user to recover from.
+
 % ------------------------------------------------------------ limitations
 \section{Limitations}
 
@@ -613,7 +683,7 @@ all data, results and references and take responsibility for the content.
 % ---------------------------------------------------------------- figures
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.92\textwidth]{figures/fig1_architecture.pdf}
+\includegraphics[width=0.86\textwidth]{figures/fig1_architecture.pdf}
 \caption{What happens to a query. A Protein Data Bank identifier is resolved to
 one of the twelve catalytic isoforms through its UniProt accession, which
 selects both the target descriptors the model receives and the measured
@@ -627,7 +697,7 @@ the structure at request time.}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.95\textwidth]{figures/fig2_data.pdf}
+\includegraphics[width=0.88\textwidth]{figures/fig2_data.pdf}
 \caption{The training set. (a) Ligand-isoform pairs per isoform on a logarithmic
 axis, split by measurement type; the axis is logarithmic because the counts span
 two orders of magnitude. Asterisks mark the two isoforms whose potency score the
@@ -641,7 +711,7 @@ all.}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.95\textwidth]{figures/fig3_evaluation.pdf}
+\includegraphics[width=0.88\textwidth]{figures/fig3_evaluation.pdf}
 \caption{Where the accuracy comes from. (a) Per-isoform test \Rsq{} under the
 molecule-grouped and scaffold-grouped splits, ordered by the amount of data
 behind each isoform; bars span the range over five seeds. Values running below
@@ -655,7 +725,7 @@ single property of the model.}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.95\textwidth]{figures/fig4_gate.pdf}
+\includegraphics[width=0.88\textwidth]{figures/fig4_gate.pdf}
 \caption{Whether a per-isoform verdict survives the choice of split. Each row is
 one isoform's test \Rsq{} over \GateSplitsMolecule{} repeated molecule-grouped
 splits, shown as individual splits and a box. Isoforms in the darker colour
