@@ -2126,7 +2126,7 @@
     }
   },
   "e4_gate_stability": {
-    "git_commit": "1029ba09a44e97ec385b2c87de1e4a2a94ee1a30-dirty",
+    "git_commit": "d48d6eab85de085a66b26e85c5d13c79c5d708c9-dirty",
     "inputs": {
       "results/preds/descriptors__molecule__seed42.csv.gz": "516e9413657186bfc4efa6f4e3ef10538a1e83a2c6b2bea33011ad7ebf02ac94",
       "results/preds/descriptors__molecule__seed43.csv.gz": "7d4e54fd7c0eea2e4a2cea082d8d462cdcc06c57fcedb10cefba1db986f0af52",
@@ -2152,9 +2152,9 @@
     "notes": "Gate stability over 20 molecule-grouped and 10 scaffold-grouped splits. Candidate rules and the selection order were fixed in PROTOCOL.md before the runs.",
     "script": "analysis/e4_gate_stability.py",
     "seed": null,
-    "timestamp_utc": "2026-10-28T06:05:22+00:00",
+    "timestamp_utc": "2026-10-28T07:27:27+00:00",
     "values": {
-      "chosen_rule": "b_min_n_50",
+      "chosen_rule": "d_majority90",
       "deployed_single_split_verdicts": {
         "CA I": {
           "n_test_molecules": 1497,
@@ -5513,6 +5513,8 @@
           }
         ]
       },
+      "isoforms_moved_vs_deployed_rule": [],
+      "isoforms_moved_vs_shipped_table": [],
       "measured_molecules": {
         "CA I": 7325,
         "CA II": 8353,
@@ -5534,22 +5536,25 @@
       "r2_bar": 0.3,
       "ranked_rules": [
         {
-          "coverage": 9,
-          "cross_split_agreement": 0.9167,
-          "mean_flip_rate": 0.0,
-          "n_unstable_isoforms": 0,
-          "rule": "b_min_n_50"
-        },
-        {
           "coverage": 10,
           "cross_split_agreement": 0.5833,
+          "flip_rate_is_degenerate": true,
           "mean_flip_rate": 0.0,
           "n_unstable_isoforms": 0,
           "rule": "d_majority90"
         },
         {
+          "coverage": 9,
+          "cross_split_agreement": 0.9167,
+          "flip_rate_is_degenerate": false,
+          "mean_flip_rate": 0.0,
+          "n_unstable_isoforms": 0,
+          "rule": "b_min_n_50"
+        },
+        {
           "coverage": 8,
           "cross_split_agreement": 0.8333,
+          "flip_rate_is_degenerate": false,
           "mean_flip_rate": 0.0167,
           "n_unstable_isoforms": 2,
           "rule": "b_min_n_100"
@@ -5557,6 +5562,7 @@
         {
           "coverage": 10,
           "cross_split_agreement": 0.8333,
+          "flip_rate_is_degenerate": false,
           "mean_flip_rate": 0.0542,
           "n_unstable_isoforms": 2,
           "rule": "a_deployed"
@@ -5564,6 +5570,7 @@
         {
           "coverage": 9,
           "cross_split_agreement": 0.5833,
+          "flip_rate_is_degenerate": false,
           "mean_flip_rate": 0.0667,
           "n_unstable_isoforms": 5,
           "rule": "c_ci_lower"
@@ -6611,6 +6618,80 @@
               "pass_fraction": 0.0
             }
           }
+        }
+      },
+      "shipped_verdicts": {
+        "CA I": {
+          "ensemble_test_n": 1497,
+          "ensemble_test_r2": 0.6184,
+          "measured_molecules": 7325,
+          "verdict": "scored"
+        },
+        "CA II": {
+          "ensemble_test_n": 1680,
+          "ensemble_test_r2": 0.6448,
+          "measured_molecules": 8353,
+          "verdict": "scored"
+        },
+        "CA III": {
+          "ensemble_test_n": 16,
+          "ensemble_test_r2": 0.0591,
+          "measured_molecules": 103,
+          "verdict": "withheld"
+        },
+        "CA IV": {
+          "ensemble_test_n": 298,
+          "ensemble_test_r2": 0.6536,
+          "measured_molecules": 1489,
+          "verdict": "scored"
+        },
+        "CA IX": {
+          "ensemble_test_n": 1217,
+          "ensemble_test_r2": 0.6302,
+          "measured_molecules": 6007,
+          "verdict": "scored"
+        },
+        "CA VA": {
+          "ensemble_test_n": 101,
+          "ensemble_test_r2": 0.4571,
+          "measured_molecules": 550,
+          "verdict": "scored"
+        },
+        "CA VB": {
+          "ensemble_test_n": 74,
+          "ensemble_test_r2": 0.5365,
+          "measured_molecules": 404,
+          "verdict": "scored"
+        },
+        "CA VI": {
+          "ensemble_test_n": 35,
+          "ensemble_test_r2": 0.1645,
+          "measured_molecules": 217,
+          "verdict": "withheld"
+        },
+        "CA VII": {
+          "ensemble_test_n": 252,
+          "ensemble_test_r2": 0.5731,
+          "measured_molecules": 1324,
+          "verdict": "scored"
+        },
+        "CA XII": {
+          "ensemble_test_n": 950,
+          "ensemble_test_r2": 0.6216,
+          "measured_molecules": 4730,
+          "verdict": "scored"
+        },
+        "CA XIII": {
+          "ensemble_test_n": 20,
+          "ensemble_test_r2": 0.7123,
+          "measured_molecules": 131,
+          "verdict": "scored"
+        },
+        "CA XIV": {
+          "ensemble_test_n": 110,
+          "ensemble_test_r2": 0.6584,
+          "measured_molecules": 620,
+          "verdict": "scored"
         }
       }
     }

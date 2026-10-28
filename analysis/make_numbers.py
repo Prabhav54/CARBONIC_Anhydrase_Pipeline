@@ -105,6 +105,9 @@ MACROS = [
     ("ShuffledRsq", "e3_isoform_information.values.configurations.shuffled|molecule.r2_mean", fixed(4)),
     ("PerIsoformRsq", "e3_isoform_information.values.configurations.per_isoform|molecule.r2_mean", fixed(4)),
     ("DescriptorsMinusOneHot", "e3_isoform_information.values.verdicts.descriptors_minus_onehot_mean", fixed(4)),
+    ("DescriptorsMinusPerIsoform", "e3_isoform_information.values.paired_comparisons.descriptors_minus_per_isoform|molecule.mean", fixed(4)),
+    ("DescriptorsMinusPerIsoformLow", "e3_isoform_information.values.paired_comparisons.descriptors_minus_per_isoform|molecule.ci_low", fixed(4)),
+    ("DescriptorsMinusPerIsoformHigh", "e3_isoform_information.values.paired_comparisons.descriptors_minus_per_isoform|molecule.ci_high", fixed(4)),
 
     # E4, the gate
     ("GateSplitsMolecule", "e4_gate_stability.values.n_splits_molecule", integer),
@@ -128,15 +131,28 @@ MACROS = [
     ("DeployedFlipRate", "e4_gate_stability.values.rules_molecule.a_deployed.mean_flip_rate", fixed(3)),
     ("DeployedUnstable", "e4_gate_stability.values.rules_molecule.a_deployed.n_unstable_isoforms", integer),
     ("DeployedCoverage", "e4_gate_stability.values.rules_molecule.a_deployed.coverage", integer),
-    ("ChosenFlipRate", "e4_gate_stability.values.rules_molecule.b_min_n_50.mean_flip_rate", fixed(3)),
-    ("ChosenCoverage", "e4_gate_stability.values.rules_molecule.b_min_n_50.coverage", integer),
+    # Read from the ranked table by the rule the selection order actually
+    # picked, rather than naming a rule here, so that a change in the ranking
+    # cannot leave the prose quoting the wrong rule's numbers.
+    ("ChosenFlipRate", "e4_gate_stability.values.ranked_rules",
+     lambda rows: fixed(3)(rows[0]["mean_flip_rate"])),
+    ("ChosenCoverage", "e4_gate_stability.values.ranked_rules",
+     lambda rows: integer(rows[0]["coverage"])),
+    ("MinFiftyFlipRate", "e4_gate_stability.values.rules_molecule.b_min_n_50.mean_flip_rate", fixed(3)),
+    ("MinFiftyCoverage", "e4_gate_stability.values.rules_molecule.b_min_n_50.coverage", integer),
+    ("MinFiftyAgreement", "e4_gate_stability.values.ranked_rules", lambda rows: percent(0)(
+        next(r["cross_split_agreement"] for r in rows if r["rule"] == "b_min_n_50"))),
+    ("MovedByChosenRule", "e4_gate_stability.values.isoforms_moved_vs_deployed_rule",
+     lambda v: str(len(v))),
+    ("MovedVsShipped", "e4_gate_stability.values.isoforms_moved_vs_shipped_table",
+     lambda v: str(len(v))),
     ("CiLowerFlipRate", "e4_gate_stability.values.rules_molecule.c_ci_lower.mean_flip_rate", fixed(3)),
     ("CiLowerCoverage", "e4_gate_stability.values.rules_molecule.c_ci_lower.coverage", integer),
     ("MajorityCoverage", "e4_gate_stability.values.rules_molecule.d_majority90.coverage", integer),
     # Cross-split agreement per rule, read from the ranked table so the figures
     # quoted in the prose are the ones the selection order acted on.
-    ("ChosenAgreement", "e4_gate_stability.values.ranked_rules", lambda rows: percent(0)(
-        next(r["cross_split_agreement"] for r in rows if r["rule"] == "b_min_n_50"))),
+    ("ChosenAgreement", "e4_gate_stability.values.ranked_rules",
+     lambda rows: percent(0)(rows[0]["cross_split_agreement"])),
     ("DeployedAgreement", "e4_gate_stability.values.ranked_rules", lambda rows: percent(0)(
         next(r["cross_split_agreement"] for r in rows if r["rule"] == "a_deployed"))),
     ("MajorityAgreement", "e4_gate_stability.values.ranked_rules", lambda rows: percent(0)(
@@ -155,9 +171,34 @@ MACROS = [
     # Median pAffinity for the two isoforms contrasted when explaining the score
     ("MedianCaTwelve", "e1_data_audit.values.per_isoform.CA XII.pAffinity_median", fixed(2)),
     ("MedianCaOne", "e1_data_audit.values.per_isoform.CA I.pAffinity_median", fixed(2)),
-    # The three thin isoforms, summed, for the limitation that names them
-    ("ThinIsoformMolecules", "e1_data_audit.values.per_isoform",
-     lambda d: f"{sum(d[k]['molecules'] for k in ('CA III', 'CA VI', 'CA XIII')):,}"),
+    # Pairs, not distinct molecules. 89% of molecules are measured against more
+    # than one isoform, so summing per-isoform molecule counts would double
+    # count and "between them" would be wrong. Pairs are additive by
+    # construction, so that is what this macro reports and what the prose says.
+    ("ThinIsoformPairs", "e1_data_audit.values.per_isoform",
+     lambda d: f"{sum(d[k]['pairs'] for k in ('CA III', 'CA VI', 'CA XIII')):,}"),
+
+    # Values the prose previously carried as typed literals.
+    ("RandomMinusScaffold", "e2_splits_novelty.values.paired_comparisons.random_minus_scaffold.mean", fixed(3)),
+    ("CaThreeMeasured", "e4_gate_stability.values.measured_molecules.CA III", integer),
+    ("TierLowMolecules", "e2_splits_novelty.values.novelty.tiers.<0.40.n_molecules_pooled", integer),
+    ("TierHighMolecules", "e2_splits_novelty.values.novelty.tiers.>=0.85.n_molecules_pooled", integer),
+    ("TierLowCiLow", "e2_splits_novelty.values.novelty.tiers.<0.40.r2_ci", lambda v: f"{v[0]:.2f}"),
+    ("TierLowCiHigh", "e2_splits_novelty.values.novelty.tiers.<0.40.r2_ci", lambda v: f"{v[1]:.2f}"),
+    # The re-docking actually returned four poses for 3HS4, not the five asked
+    # for, so the prose must not say "the closest of five".
+    ("RedockAzmNPoses", "e7_docking_check.values.redocking.3HS4.n_poses", integer),
+    # Rank-1 zinc distances across the sweep. The minimum over all poses
+    # flatters the protocol: in two structures the top-ranked pose does not
+    # coordinate at all, and the paper has to say so.
+    ("SweepRankOneMin", "e7_docking_check.values.zinc_coordination",
+     lambda d: f"{min(r['rank1_zinc_distance_A'] for r in d.values() if 'error' not in r and r.get('rank1_zinc_distance_A') is not None):.2f}"),
+    ("SweepRankOneMax", "e7_docking_check.values.zinc_coordination",
+     lambda d: f"{max(r['rank1_zinc_distance_A'] for r in d.values() if 'error' not in r and r.get('rank1_zinc_distance_A') is not None):.2f}"),
+    ("SweepRankOneCoordinating", "e7_docking_check.values.zinc_coordination",
+     lambda d: str(sum(1 for r in d.values() if 'error' not in r
+                       and r.get('rank1_zinc_distance_A') is not None
+                       and r['rank1_zinc_distance_A'] <= 2.5))),
 
     # E2 novelty tiers, the two extremes
     ("TierLowRsq", "e2_splits_novelty.values.novelty.tiers.<0.40.r2_pooled", fixed(2)),

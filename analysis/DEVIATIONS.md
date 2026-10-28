@@ -63,6 +63,87 @@ comparison. The correction follows from the mathematics rather than from the
 numbers: it would have been made the same way whichever pairs had won. Recorded
 here because it was made after seeing a run.
 
+### E4, the selection order was implemented wrongly at first (28 October 2026)
+
+PROTOCOL.md section 4 fixes the selection order as: lowest verdict flip rate,
+then **coverage, meaning how many isoforms remain scored**, then agreement
+between the molecule-grouped and scaffold-grouped verdicts, with ties broken
+toward the rule that withholds more.
+
+The first implementation of `choose()` in `analysis/e4_gate_stability.py`
+sorted by flip rate, then **agreement**, then coverage **ascending**. That
+skipped criterion 2, and it applied the last-resort tie-break as though it were
+criterion 2. It selected the deployed bar plus a 50-molecule minimum.
+
+Corrected to sort by flip rate, then coverage descending, then agreement
+descending, with coverage ascending only as a final tie-break. The corrected
+order selects a different rule: pass in at least 90% of repeated splits. Two
+rules tie on flip rate at 0.000, and the one the protocol prefers is the one
+with the greater coverage, 10 isoforms against 9.
+
+This changed a result that had already been written into a draft. The draft
+said the selected rule moved CA III and CA XIII from scored to withheld. It
+does neither: the selected rule reproduces every verdict the server already
+serves, and CA III was already withheld under the deployed rule's majority
+verdict. The manuscript now reports the corrected outcome and both candidate
+rules, since the choice between them is the authors' at Checkpoint 2.
+
+Also recorded: one candidate rule's flip rate is zero by construction rather
+than by measurement, because "passes in at least 90% of repeated splits" is a
+property of the whole set of splits. The ranking now carries a
+`flip_rate_is_degenerate` flag and the manuscript states the point, because
+comparing it on flip rate against rules judged one split at a time is not like
+for like.
+
+### E3, the decision rule's stated branch was not the one taken (28 October 2026)
+
+PROTOCOL.md section 3 says the descriptors may be called informative only if
+the paired interval excludes zero **and the authors judge the size meaningful
+at Checkpoint 2**, and that otherwise, "if the interval includes zero", the
+paper states that the target block functions as an isoform label.
+
+Neither branch applies cleanly. The interval excludes zero, at
+0.0091 [0.0073, 0.0113], so the "includes zero" branch was not triggered. The
+conclusion that the target block functions as a label was reached instead from
+the shuffled control, for which the protocol fixed no decision rule: permuting
+which isoform receives which descriptor vector costs nothing detectable,
++0.0034 [-0.0011, +0.0079].
+
+The authors were asked to make this judgement, as the protocol's first branch
+requires, and approved the reading that the block functions as a label. The
+reasoning is that a representation carrying information about a protein cannot
+be indifferent to which protein it is attached to. Recorded here because the
+route to the conclusion was not the one written down in advance.
+
+### Splits specified and not run (28 October 2026)
+
+**Butina cluster.** PROTOCOL.md section 2 lists a Butina-cluster split at a
+stated Tanimoto cutoff. It was implemented in `analysis/common.py` and is
+available behind `--butina`, but it was not run. The pairwise distance list
+over 9,536 molecules is 45.4 million entries, and the machine was under memory
+pressure severe enough that a background job had already been killed by the
+host. The three regimes that carry the argument were all run. An earlier draft
+of the manuscript said four regimes were used; corrected to three.
+
+**Temporal.** PROTOCOL.md section 2 makes a temporal split conditional on
+document years being retrievable, "which is decided in E5 and recorded either
+way". E5 retrieved `document_chembl_id` but not the document year, so the
+decision was never recorded. It is recorded now: a temporal split was not run,
+and the document identifiers needed to add one are in
+`results/e5_raw_activities.csv.gz`, so it remains straightforward to do.
+
+### E7, the box-placement finding was not reproduced (28 October 2026)
+
+PROTOCOL.md section 7 requires E7 to record "the box-placement finding that
+five of eight earlier box centres sat 16 to 24 A from the catalytic zinc".
+`analysis/e7_docking_check.py` does not compute it and the ledger does not
+carry it. The claim is documented in `src/pipeline/receptor_prep.py` lines 12
+to 17 as a defect already fixed, and the eight earlier box centres it refers to
+are not preserved in the current `pocket_metadata.csv`, which holds the
+corrected zinc-anchored boxes. The manuscript therefore does not make the
+claim. Reproducing it would require recovering the superseded box definitions
+from history.
+
 ### Not a deviation, recorded for the write-up
 
 E4 reports the deployed rule applied to the **random forest alone** at seed 42,

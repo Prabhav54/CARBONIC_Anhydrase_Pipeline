@@ -23,6 +23,7 @@ broken toward the rule that withholds more.
 Run from the project root:
     python -m analysis.e4_gate_stability
 """
+import json
 import os
 import sys
 
@@ -140,7 +141,13 @@ def apply_rules(draws, counts):
 
 
 def deployed_single_split_verdicts(draws, counts):
-    """What the deployed rule says on seed 42 alone, to compare like with like."""
+    """What the deployed rule says on seed 42 alone, for the random forest.
+
+    This is NOT the verdict the server ships. The shipped table is produced by
+    the 0.7/0.3 ensemble, and the two can disagree for an isoform near the bar.
+    `shipped_verdicts()` reads the real thing; this exists only to show what a
+    single split would have concluded for the model the repeats were run with.
+    """
     out = {}
     for label, rows in draws.items():
         row = next((r for r in rows if r["seed"] == DEPLOYED_SEED), None)
@@ -152,6 +159,26 @@ def deployed_single_split_verdicts(draws, counts):
             "n_test_molecules": row["n_test_molecules"],
             "verdict": "scored" if (enough and row["r2"] is not None
                                     and row["r2"] >= R2_BAR) else "withheld",
+        }
+    return out
+
+
+def shipped_verdicts():
+    """The verdicts the deployed server actually serves, from isoforms.json.
+
+    Produced by the deployed ensemble, not by the forest these repeats use, so
+    this is the only honest answer to "what does the server currently do".
+    """
+    path = os.path.join("artifacts", "models", "isoforms.json")
+    with open(path) as f:
+        payload = json.load(f)
+    out = {}
+    for record in payload["isoforms"].values():
+        out[record["label"]] = {
+            "verdict": "scored" if record["pic50_quantiles"] else "withheld",
+            "ensemble_test_r2": record.get("test_r2"),
+            "ensemble_test_n": record.get("test_n"),
+            "measured_molecules": record["measurements"],
         }
     return out
 
@@ -201,14 +228,27 @@ def choose(rules_molecule, rules_scaffold):
             "cross_split_agreement": agreement,
         })
 
-    # Order: flip rate up, coverage down, agreement down. Ties toward the rule
-    # that withholds more, which is the lower coverage, so coverage ascending
-    # is deliberately *not* used as a tiebreak in the other direction.
+    # PROTOCOL.md fixes the order as: lowest flip rate, then coverage meaning
+    # how many isoforms remain scored, then molecule/scaffold agreement, with
+    # ties broken toward the rule that withholds more. Coverage is therefore
+    # criterion 2 and *more* coverage is better; withholding more is only the
+    # last-resort tie-break. An earlier version of this function applied
+    # agreement as criterion 2 and treated lower coverage as better, which is
+    # not what was pre-registered and which selected a different rule.
     ranked = sorted(rows, key=lambda r: (
         r["mean_flip_rate"],
+        -r["coverage"],
         -(r["cross_split_agreement"] or 0),
         r["coverage"],
     ))
+
+    # One rule's flip rate is zero by construction rather than by measurement:
+    # "passes in at least 90% of repeated splits" is a property of the whole
+    # set of splits, so every split inherits the same verdict. Comparing it on
+    # flip rate against rules whose flip rate is measured is not like for like,
+    # and the ranking says so rather than hiding it.
+    for row in ranked:
+        row["flip_rate_is_degenerate"] = row["rule"] == "d_majority90"
     return ranked
 
 
@@ -227,8 +267,21 @@ def main():
     rules_scaffold = apply_rules(draws_scaffold, counts) if draws_scaffold else {}
     ranked = choose(rules_molecule, rules_scaffold)
     deployed = deployed_single_split_verdicts(draws_molecule, counts)
+    shipped = shipped_verdicts()
+
+    chosen_name = ranked[0]["rule"] if ranked else None
+    chosen_rows = rules_molecule.get(chosen_name, {}).get("per_isoform", {})
+    deployed_rows = rules_molecule["a_deployed"]["per_isoform"]
+    moved = [l for l in common.ISOFORM_ORDER
+             if deployed_rows.get(l, {}).get("majority_verdict")
+             != chosen_rows.get(l, {}).get("majority_verdict")]
+    moved_vs_shipped = [l for l in common.ISOFORM_ORDER
+                        if shipped.get(l, {}).get("verdict")
+                        != chosen_rows.get(l, {}).get("majority_verdict")]
 
     values = {
+        "isoforms_moved_vs_deployed_rule": moved,
+        "isoforms_moved_vs_shipped_table": moved_vs_shipped,
         "n_splits_molecule": len(SEEDS_GATE_MOLECULE),
         "n_splits_scaffold": len(SEEDS_GATE_SCAFFOLD),
         "r2_bar": R2_BAR,
@@ -241,6 +294,7 @@ def main():
         "ranked_rules": ranked,
         "chosen_rule": ranked[0]["rule"] if ranked else None,
         "deployed_single_split_verdicts": deployed,
+        "shipped_verdicts": shipped,
         "draws_molecule": draws_molecule,
         "draws_scaffold": draws_scaffold,
         "model": "random forest alone (100 trees), not the deployed ensemble",
@@ -280,17 +334,25 @@ def main():
               f"{str(r['cross_split_agreement']):>18s}")
     print(f"\nchosen by the selection order: {values['chosen_rule']}")
 
-    print("\nverdict changes, deployed single split versus the chosen rule:")
+    # Three different verdicts get confused easily, so all three are printed
+    # side by side: what the server ships (ensemble), what the deployed rule
+    # concludes from the forest's majority over repeats, and what the selected
+    # rule concludes.
     chosen = rules_molecule.get(values["chosen_rule"], {}).get("per_isoform", {})
+    deployed_majority = rules_molecule["a_deployed"]["per_isoform"]
+    print(f"\n{'isoform':9s} {'shipped':>9s} {'deployed':>9s} {'chosen':>9s}   change")
     for label in common.ISOFORM_ORDER:
-        was = deployed.get(label, {}).get("verdict")
-        now = chosen.get(label, {}).get("majority_verdict")
-        if was and now and was != now:
-            print(f"  {label:9s} {was} -> {now}")
-    if not any(deployed.get(l, {}).get("verdict") != chosen.get(l, {}).get("majority_verdict")
-               for l in common.ISOFORM_ORDER
-               if l in deployed and l in chosen):
-        print("  none")
+        ship = shipped.get(label, {}).get("verdict", "-")
+        dep = deployed_majority.get(label, {}).get("majority_verdict", "-")
+        now = chosen.get(label, {}).get("majority_verdict", "-")
+        mark = "<- moves" if dep != now else ""
+        print(f"{label:9s} {ship:>9s} {dep:>9s} {now:>9s}   {mark}")
+
+    moves = [l for l in common.ISOFORM_ORDER
+             if deployed_majority.get(l, {}).get("majority_verdict")
+             != chosen.get(l, {}).get("majority_verdict")]
+    print(f"\nisoforms whose verdict changes, deployed rule to chosen rule: "
+          f"{', '.join(moves) if moves else 'none'}")
 
     rows = []
     for label, d in dist_molecule.items():

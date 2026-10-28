@@ -21,7 +21,7 @@ the prose.
 | Fingerprint 0.410, one-hot 0.661, descriptors 0.671, shuffled 0.667 | 5 seeds, paired on the split | `e3_isoform_information` |
 | Descriptors beat one-hot by 0.0091 (excludes zero); shuffling costs nothing detectable | Paired intervals | `e3_isoform_information` |
 | CA VI clears the bar in 50% of splits; CA III ranges -2.13 to 0.45 | 20 repeated molecule-grouped splits | `e4_gate_stability` |
-| Minimum of 50 held out: flip rate 0.000, agreement 92% vs 83% | Candidate rules fixed before the runs, selection order pre-registered | `e4_gate_stability` |
+| Selected rule (pass in >=90% of splits) changes no verdict; runner-up adds a 50-molecule minimum | Candidate rules fixed before the runs, selection order pre-registered | `e4_gate_stability` |
 | Noise sigma 0.355, R2 ceiling 0.906, headroom about 0.26 | 1,825 pairs measured in two or more of 727 documents | `e5_noise_ceiling` |
 | Selectivity: shared model beats all three baselines on 7 pairs under the scaffold split | Paired intervals per pair | `e6_selectivity` |
 | Acetazolamide 1.75 A at rank 1, N-Zn 1.94 A; without zinc field rank 1 is 5.24 A and 5.79 A from the metal | Executed re-docking plus a no-zinc control run and saved | `e7_docking_check` |
@@ -75,10 +75,53 @@ reasoning, since the correction was made after seeing a run.
 
 1. **Corresponding author e-mail.** `paper/main.tex` still carries a placeholder.
 2. **Venue.** Journal of Cheminformatics, JCIM, Mol. Inform., or the NAR Web Server issue. The layout currently follows NAR.
-3. **The gate rule.** E4 selects the deployed rule plus a 50-molecule minimum held out. Applying it moves CA III and CA XIII to withheld, leaving 9 of 12 scored. `artifacts/models/isoforms.json` has **not** been changed and nothing has been redeployed, pending your approval.
+3. **The gate rule.** Corrected after independent review. The pre-registered selection order picks the rule "passes the bar in at least 90% of repeated splits", which **changes no verdict at all**: it reproduces exactly what the server already serves, while resting on a distribution instead of one draw. The runner-up, the deployed bar plus a 50-molecule minimum held out, additionally withholds CA XIII and has much better agreement between molecule-grouped and scaffold-grouped verdicts (92% against 58%). The choice between them is a judgement about coverage versus cross-split consistency, and it is yours. `artifacts/models/isoforms.json` has **not** been changed and nothing has been redeployed.
 4. **`CA_manuscript_final.pdf`.** Whether it is published or submitted anywhere decides how this paper cites it and whether any text may be reused.
 5. **The public GitHub repository** still holds version 1, with random-number docking and MD stubs. It should not be cited until it is updated, and the stale files should be quarantined.
 6. **Author contributions** section is a placeholder.
+
+## 5b. What the independent review changed
+
+Section 10 of the plan asks for a review by an agent that has not seen the
+writing. It was given only the PDF, `numbers.tex`, the ledger and the protocol.
+It found 50 issues, and it was right about the substantive ones. The material
+corrections:
+
+1. **The gate result was wrong**, because the selection code did not implement
+   the pre-registered order. It sorted by flip rate, then agreement, then
+   coverage ascending; the protocol says flip rate, then coverage, then
+   agreement, with "withhold more" only as a final tie-break. Corrected, the
+   order selects a different rule, and that rule changes no verdict. The draft
+   had claimed CA III and CA XIII move to withheld. CA III was **already**
+   withheld, so even the direction of the claim was wrong.
+2. **"The two thinnest isoforms are close to a coin toss" was false.** The two
+   thinnest are CA III (103 molecules) and CA XIII (131). The coin toss is
+   CA VI, the third thinnest, at 50%. CA XIII passes in 100% of splits.
+3. **The Butina split was never run**, but the methods claimed four split
+   regimes. Corrected to three, with the omission and the reason logged.
+4. **The zinc-coordination sweep reported the best of five poses**, which
+   flatters the protocol. On the top-ranked pose, which is what a user sees,
+   only three of five structures coordinate the zinc; for 1JCZ and 1ZNC the
+   rank-one nitrogen sits beyond 5 A. The paper now says so, which weakens its
+   own docking section and is the correct outcome.
+5. **Forest results were described as "shipped" verdicts**, which
+   `DEVIATIONS.md` explicitly forbids, since the shipped table comes from the
+   ensemble. Fixed in three places.
+6. **A primacy claim survived as a triple negation** ("none is hosted, none
+   couples"), which `LITERATURE.md` says the evidence does not support.
+   Rewritten as a statement about the papers we read.
+7. **Literature figures quoted from abstracts** have been removed rather than
+   attributed to papers nobody opened.
+8. Smaller but real: `\ThinIsoformMolecules` double-counted molecules measured
+   against several isoforms; novelty-tier counts were seed-replicated rows
+   presented as sample sizes; "the closest of five poses" when four were
+   returned; CA XIII called the thinnest evidence when CA III is thinner;
+   Table 1 mixed pre- and post-aggregation counts without saying so; Table 2
+   omitted the scaffold standard deviations its caption promised; and I had
+   fabricated an author initial in a new bibliography entry.
+
+Items 1, 2 and 4 would each have been a substantive error in a published
+paper. The review paid for itself.
 
 ## 6. What could not be verified
 

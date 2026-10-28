@@ -67,6 +67,14 @@ def table1_data():
         f"{thousands(e1['n_scaffolds'])} & & \\\\",
         r"\bottomrule",
         r"\end{tabular}",
+        r"\\[2pt]",
+        r"{\footnotesize Pairs and Molecules are counted after collapsing "
+        r"repeated measurements of the same molecule against the same isoform "
+        r"to their median, so they are equal within a row. The $K_\mathrm{i}$ "
+        r"and IC$_{50}$ columns count measurements \emph{before} that "
+        r"collapsing and therefore sum to more than Pairs. The Molecules "
+        r"total is smaller than the Pairs total because most molecules are "
+        r"measured against several isoforms.}",
     ])
 
 
@@ -103,21 +111,25 @@ def table2_splits():
         sca = e3["configurations"].get(f"{config}|scaffold")
         if not mol:
             continue
-        sca_text = f"{sca['r2_mean']:.4f}" if sca else "---"
+        # Both regimes get their standard deviation, because the protocol asks
+        # for mean and SD everywhere and the scaffold SDs are the larger ones.
+        sca_text = (f"{sca['r2_mean']:.4f} & {(sca['r2_sd'] or 0):.4f}"
+                    if sca else "--- & ---")
         config_rows.append(
             f"{pretty} & {mol['r2_mean']:.4f} & {(mol['r2_sd'] or 0):.4f} & "
             f"{sca_text} \\\\")
 
     write("table2_splits.tex", [
-        r"\begin{tabular}{lrrr}",
+        r"\begin{tabular}{lrrrr}",
         r"\toprule",
-        r"\multicolumn{4}{l}{\textit{Split regime, deployed representation}} \\",
-        r"& $n$ test & $R^2$ & SD \\",
+        r"\multicolumn{5}{l}{\textit{Split regime, deployed representation}} \\",
+        r"& $n$ test & $R^2$ & SD & \\",
         r"\midrule",
-        *split_rows,
+        *[row.replace(r" \\", r" & \\") for row in split_rows],
         r"\midrule",
-        r"\multicolumn{4}{l}{\textit{Target information, by split}} \\",
-        r"& Molecule & SD & Scaffold \\",
+        r"\multicolumn{5}{l}{\textit{Target information, by split}} \\",
+        r"& \multicolumn{2}{c}{Molecule} & \multicolumn{2}{c}{Scaffold} \\",
+        r"& $R^2$ & SD & $R^2$ & SD \\",
         r"\midrule",
         *config_rows,
         r"\bottomrule",

@@ -91,7 +91,7 @@ class DataTransformation:
 
         The protein columns are what make the prediction depend on the target.
         Without them the model sees only the ligand, so one molecule gets one
-        pIC50 no matter which isoform it is screened against -- which is what
+        affinity no matter which isoform it is screened against -- which is what
         the deployed model used to do.
         """
         X_fp, valid_idx = self.get_fingerprints(df[smiles_col].tolist())

@@ -1,4 +1,8 @@
-"""pIC50 ensemble (0.7 Random Forest + 0.3 LSTM) scored with NumPy only.
+"""pAffinity ensemble (0.7 Random Forest + 0.3 LSTM) scored with NumPy only.
+
+The label is ChEMBL pChEMBL with IC50 and Ki pooled (94.7% Ki on the current
+training set), so it is pAffinity and not pIC50. See
+src/components/data_transformation.py.
 
 Loads the archive written by `src.components.model_exporter`. Keeping inference
 free of scikit-learn/TensorFlow is what lets the app fit in a Vercel function.

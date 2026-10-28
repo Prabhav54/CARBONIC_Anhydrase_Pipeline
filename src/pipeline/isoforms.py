@@ -43,11 +43,19 @@ class Isoform:
     def is_scored(self):
         """False when potency for this isoform cannot be predicted honestly.
 
-        Two ways to land here: too little bioactivity data (CA VB, CA VII and
-        CA XII have none at all; CA VI has 8 molecules, CA XIV one), or enough
-        data but no demonstrated accuracy on it (CA XIII, 117 molecules, test
-        R2 about 0.0). Either way the structure can still be docked and its site
-        shown; only the number out of 10 is withheld.
+        Two ways to land here: too little bioactivity data (fewer than
+        min_measurements molecules), or enough data but no demonstrated
+        accuracy on it. On the current training set every isoform clears the
+        count bar, and the two withheld ones fail on accuracy: CA III at test
+        R2 0.06 (103 molecules) and CA VI at 0.16 (217). Either way the
+        structure can still be docked and its site shown; only the number out
+        of 10 is withheld.
+
+        Note what the R2 bar does not check: how many held-out molecules the
+        R2 rests on. CA XIII passes at R2 0.71 on 20 test molecules, which is
+        the thinnest evidence in the table and should not be read as the
+        best-predicted isoform. See MIN_TEST_R2 in
+        data_curation_scripts/build_isoform_features.py.
         """
         return self._quantiles is not None
 
@@ -70,7 +78,7 @@ class Isoform:
     @property
     def quantiles(self):
         if self._quantiles is None:
-            raise ValueError(f"{self.label} has no measured pIC50 distribution "
+            raise ValueError(f"{self.label} has no measured affinity distribution "
                              f"({self.measurements} measurements, "
                              f"{self._min_measurements} needed)")
         return self._quantiles
@@ -115,7 +123,7 @@ def by_label(label):
 
 
 def family_quantiles():
-    """The pIC50 distribution across every measured isoform.
+    """The pAffinity distribution across every measured isoform.
 
     Used only to describe where one isoform's distribution sits relative to the
     family, never as a stand-in for an isoform that has no data of its own.

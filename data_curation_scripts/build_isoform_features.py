@@ -131,10 +131,18 @@ CATALYTIC_ISOFORMS = {
 #
 # The count bar is obvious: a handful of measurements cannot support a
 # percentile. The R2 bar is the one that matters, and it is why this script
-# reads the training metrics. CA XIII has 117 measured molecules, which clears
-# any sensible count, but the ensemble's R2 on its held-out molecules is about
-# 0.0 -- the model cannot rank CA XIII inhibitors at all. Scoring it anyway
+# reads the training metrics. On the current training set the count bar binds
+# on nothing -- every isoform has at least 103 measured molecules -- and both
+# withheld isoforms fail on accuracy instead: CA III at R2 0.06 and CA VI at
+# 0.16. The model cannot rank inhibitors of either, and scoring them anyway
 # would dress noise up as a number out of 10.
+#
+# Known gap: there is no bar on the number of held-out molecules the R2 is
+# computed from. CA XIII passes at R2 0.71 on 20 test molecules, CA VB at 0.54
+# on 74 and CA VA at 0.46 on 101, so those three R2 values are far less
+# certain than CA I's or CA II's (1497 and 1680 test molecules). Adding a
+# MIN_TEST_N bar would withhold CA XIII; that is a product decision, not a
+# bug fix, so it is recorded here rather than made silently.
 MIN_MEASUREMENTS = 100
 MIN_TEST_R2 = 0.30
 
