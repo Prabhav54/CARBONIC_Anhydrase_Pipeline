@@ -48,7 +48,17 @@ ISOFORM_ORDER = ["CA I", "CA II", "CA III", "CA IV", "CA VA", "CA VB",
 def apply_style():
     plt.rcParams.update({
         "font.family": "serif",
-        "font.serif": ["Nimbus Roman", "Times New Roman", "DejaVu Serif"],
+        # STIXGeneral first because matplotlib ships it, so the figures render
+        # identically on every machine. It is Times-metric, which is what the
+        # manuscript sets via mathptmx. Resolving to a system Times instead
+        # (as happened when some figures were built on Windows and others
+        # under WSL) mixes two faces across figures in the same paper.
+        "font.serif": ["STIXGeneral", "Times New Roman", "Nimbus Roman",
+                       "DejaVu Serif"],
+        # Match the body text: the manuscript sets Times via mathptmx, so
+        # mathtext has to be a Times-metric face or $R^2$ in a panel label
+        # will not look like $R^2$ in the caption beneath it.
+        "mathtext.fontset": "stix",
         "font.size": 8,
         "axes.labelsize": 8,
         "axes.titlesize": 8,
@@ -70,6 +80,17 @@ def apply_style():
         "pdf.fonttype": 42,     # embed as TrueType so text stays selectable
         "ps.fonttype": 42,
     })
+
+
+def panel(ax, letter, title, pad=6):
+    """Panel heading in the manuscript's house style.
+
+    A bold letter, then the heading in sentence case, left-aligned over the
+    axes: 'a  Data per isoform'. The letter is not parenthesised here because
+    the caption refers to panels as (a) and (b), and repeating the brackets
+    inside the artwork reads as a second label rather than the same one.
+    """
+    ax.set_title(f"$\\bf{{{letter}}}$   {title}", loc="left", pad=pad)
 
 
 def save(fig, name):

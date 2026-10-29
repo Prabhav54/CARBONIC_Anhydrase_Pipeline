@@ -71,7 +71,7 @@ def main():
         ax.text(n * 1.12, yi, f"{int(n):,}", va="center", ha="left", fontsize=6)
 
     ax.legend(loc="lower right", handlelength=1.1, borderaxespad=0.3)
-    ax.set_title("(a) data per isoform", loc="left", fontweight="bold")
+    style.panel(ax, "a", "Data per isoform")
     ax.text(0.0, -0.215, "* potency withheld by the deployed gate",
             transform=ax.transAxes, fontsize=6, color=style.GREY)
 
@@ -94,8 +94,7 @@ def main():
     ax.set_yticks(range(n))
     ax.set_xticklabels(labels, rotation=90)
     ax.set_yticklabels(labels)
-    ax.set_title("(b) molecules measured against both", loc="left",
-                 fontweight="bold")
+    style.panel(ax, "b", "Molecules measured against both")
 
     bar = fig.colorbar(image, ax=ax, fraction=0.046, pad=0.03)
     bar.set_label("shared molecules", fontsize=7)

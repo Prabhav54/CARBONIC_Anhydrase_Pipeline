@@ -123,6 +123,11 @@ MACROS = [
     ("CaThreeRsqMin", "e4_gate_stability.values.distribution_molecule.CA III.r2_min", fixed(2)),
     ("CaThreeRsqMax", "e4_gate_stability.values.distribution_molecule.CA III.r2_max", fixed(2)),
     ("CaThreeTestMolecules", "e4_gate_stability.values.distribution_molecule.CA III.n_test_molecules_mean", integer),
+    # The single draw the deployed rule was originally read off. On it CA III
+    # cleared the bar and would have been scored, which is the point
+    # Figure 3's plus sign makes.
+    ("CaThreeSingleSplitMolecules", "e4_gate_stability.values.deployed_single_split_verdicts.CA III.n_test_molecules", integer),
+    ("CaThreeSingleSplitRsq", "e4_gate_stability.values.deployed_single_split_verdicts.CA III.r2", fixed(2)),
     ("CaThirteenTestMolecules", "e4_gate_stability.values.distribution_molecule.CA XIII.n_test_molecules_mean", integer),
     ("CaThirteenRsqSd", "e4_gate_stability.values.distribution_molecule.CA XIII.r2_sd", fixed(2)),
     ("CaTwoRsqSd", "e4_gate_stability.values.distribution_molecule.CA II.r2_sd", fixed(3)),

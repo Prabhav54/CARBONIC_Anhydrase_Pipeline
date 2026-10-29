@@ -1,0 +1,41 @@
+% Deployed model configuration.
+%
+% Unlike the other tables in this directory, this one is NOT generated from
+% results/ledger.json, because it reports configuration rather than results.
+% Every value is a constant in the source, and the provenance of each is:
+%
+%   fingerprint bits, radius       src/pipeline/potency_model.py   (FP_RADIUS, FP_BITS)
+%   target descriptors             src/pipeline/isoforms.py        (descriptor vector)
+%   forest trees, seed             src/components/model_trainer.py (RandomForestRegressor)
+%   network layers, dropout        src/components/model_trainer.py (build_lstm_model)
+%   optimiser, loss, epochs, batch src/components/model_trainer.py (initiate_model_training)
+%   ensemble weights               src/pipeline/potency_model.py   (RF_WEIGHT, LSTM_WEIGHT)
+%   held-out fraction, seed        src/components/data_ingestion.py (GroupShuffleSplit)
+%   gate thresholds                artifacts/models/isoforms.json (min_measurements) and
+%                                  analysis/PROTOCOL.md (r2 bar)
+%
+% If any of these change in the code, change them here in the same commit.
+\footnotesize
+\begin{tabular}{@{}llp{11.0cm}@{}}
+\toprule
+Setting & Value & What it controls \\
+\midrule
+Fingerprint length & 1024 bits & Resolution of the ligand encoding; longer vectors collide less but cost inference time. \\
+Fingerprint radius & 2 & Size of the atom environments enumerated; the ECFP4-equivalent default. \\
+Target descriptors & 4 & GRAVY, weight, isoelectric point, aromaticity. One constant vector per isoform, so the block names the target rather than describing its pocket. \\
+Input width & \Features{} & The 1024 ligand bits plus the four target descriptors. \\
+\addlinespace
+Forest trees & 100 & Variance reduction against inference cost: every tree is walked by the deployed scorer. \\
+Network layers & 64, 32, 16, 1 & Two gated layers then two dense layers. Fed a length-one sequence, so it is feed-forward. \\
+Dropout & 0.2 & Regularisation, limiting reliance on individual fingerprint bits. \\
+Optimiser, loss & Adam, MSE & Squared error matches the continuous \paff{} target and the \Rsq{} used to score it. \\
+Epochs, batch & 50, 32 & Fixed in advance, not chosen by early stopping. \\
+Seeds & 42 & Fixed so a refit reproduces the deployed model exactly. \\
+\addlinespace
+Ensemble weights & 0.7, 0.3 & Forest and network. Set by hand; the forest is the stronger component. \\
+Held-out fraction & 0.2 & Grouped so no molecule appears on both sides. What that grouping costs is the first result below. \\
+\addlinespace
+Gate minimum & \GateMinMeasurements{} molecules & Below this an isoform is withheld whatever its score, because an \Rsq{} from very few molecules is not comparable with one from thousands. \\
+Gate \Rsq{} bar & \GateRsqBar{} & The accuracy an isoform must reach to be scored. Both thresholds are the deployed ones, which this paper tests rather than proposes. \\
+\bottomrule
+\end{tabular}

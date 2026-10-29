@@ -79,17 +79,23 @@ def main():
                 continue
             low = rows[label]["r2_min"]
             if low < bottom:
-                ax.plot([xi + offset], [bottom + 0.02], marker="v", markersize=3.6,
-                        color=style.REGIME_COLOUR[regime], clip_on=False, zorder=5)
-                ax.annotate(f"{low:.1f}", (xi + offset, bottom + 0.02),
-                            textcoords="offset points", xytext=(0, 5),
+                # The bar is drawn across this whole region, so the value needs
+                # to sit on an opaque patch and above the bar in z-order, or it
+                # is overprinted by the bar and unreadable (which it was).
+                ax.plot([xi + offset], [bottom + 0.035], marker="v",
+                        markersize=3.4, color=style.REGIME_COLOUR[regime],
+                        markeredgecolor="white", markeredgewidth=0.4, zorder=7)
+                ax.annotate(f"{low:.2f}", (xi + offset, bottom + 0.035),
+                            textcoords="offset points", xytext=(0, 6),
                             fontsize=5.4, color=style.REGIME_COLOUR[regime],
-                            ha="center")
+                            ha="center", va="bottom", zorder=7,
+                            bbox=dict(facecolor="white", edgecolor="none",
+                                      pad=0.8, alpha=0.95))
 
     ax.set_xticks(x)
     ax.set_xticklabels(labels, rotation=90)
     ax.set_ylabel("test $R^2$")
-    ax.set_title("(a) accuracy by split", loc="left", fontweight="bold")
+    style.panel(ax, "a", "Accuracy by split")
     # The gate bar goes in the legend rather than as text on the panel, where
     # it landed on top of the bars.
     handles, legend_labels = ax.get_legend_handles_labels()
@@ -129,7 +135,7 @@ def main():
         ax.set_xlabel("maximum Tanimoto similarity to training")
         ax.margins(y=0.14)
         ax.set_ylabel("test $R^2$")
-        ax.set_title("(b) accuracy by novelty", loc="left", fontweight="bold")
+        style.panel(ax, "b", "Accuracy by novelty")
         ax.grid(axis="y", color=style.GREY, alpha=0.25, lw=0.5, zorder=0)
         ax.set_axisbelow(True)
         ax.axhline(0.30, color=style.VERMILLION, lw=0.9, ls="--", zorder=1)

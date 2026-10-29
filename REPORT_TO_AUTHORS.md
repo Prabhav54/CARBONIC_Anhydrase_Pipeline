@@ -73,12 +73,13 @@ reasoning, since the correction was made after seeing a run.
 
 ## 5. Open items for you
 
-1. **Corresponding author e-mail.** `paper/main.tex` still carries a placeholder.
-2. **Venue.** Journal of Cheminformatics, JCIM, Mol. Inform., or the NAR Web Server issue. The layout currently follows NAR.
+1. ~~**Corresponding author e-mail.**~~ **Done, 30 October 2026.** Set to `prabhavkhare54@gmail.com`.
+2. **Venue.** Journal of Cheminformatics, JCIM, or Mol. Inform. The layout now follows `paper_context/CA_manuscript_final.pdf` rather than NAR, and the paper is no longer framed as a web-server paper, so the NAR Web Server issue is a worse fit than it was. `paper/LAYOUT_NOTES.md` keeps the NAR measurements if that decision is revisited.
+2b. **AI-assistance disclosure.** The "Use of AI Assistance" section was removed from the manuscript at the authors' instruction. Several publishers (Elsevier, Springer Nature, ACS) require such a declaration at submission, so it will need to go in the cover letter or the submission form instead. This is a submission-time requirement, not an optional one.
 3. **The gate rule.** Corrected after independent review. The pre-registered selection order picks the rule "passes the bar in at least 90% of repeated splits", which **changes no verdict at all**: it reproduces exactly what the server already serves, while resting on a distribution instead of one draw. The runner-up, the deployed bar plus a 50-molecule minimum held out, additionally withholds CA XIII and has much better agreement between molecule-grouped and scaffold-grouped verdicts (92% against 58%). The choice between them is a judgement about coverage versus cross-split consistency, and it is yours. `artifacts/models/isoforms.json` has **not** been changed and nothing has been redeployed.
 4. **`CA_manuscript_final.pdf`.** Whether it is published or submitted anywhere decides how this paper cites it and whether any text may be reused.
 5. **The public GitHub repository** still holds version 1, with random-number docking and MD stubs. It should not be cited until it is updated, and the stale files should be quarantined.
-6. **Author contributions** section is a placeholder.
+6. ~~**Author contributions**~~ **Done, 30 October 2026.** P.K. credited with the whole of the work (survey, curation, modelling, reliability analysis, docking, web server, manuscript); S.K. credited with supervision and guidance. Check the wording reads as you both want it before submission, since this is the one section a co-author is most likely to want altered.
 
 ## 5b. What the independent review changed
 
@@ -150,6 +151,49 @@ machine was under memory pressure. The three regimes that carry the argument
 **Temporal split.** Not attempted. Document identifiers were retrieved in E5
 and would make it possible, so this is a straightforward addition if you want
 it.
+
+## 6b. The October 2026 rewrite, and two bugs it exposed
+
+The manuscript was rewritten to the `CA_manuscript_final.pdf` layout and cut
+from 17 pages to 9. No result changed: every number still comes from the same
+ledger through `numbers.tex`, and the shortening was done by removing the
+standalone Web Server section, folding Limitations into the Discussion, and
+dropping three of the six figures. Figure 1 (architecture), Figure 5
+(selectivity) and Figure 6 (docking) are gone from the paper; their scripts
+still run, and selectivity and docking are now carried by Table 4 and prose.
+The "Use of AI Assistance" section was removed at the authors' instruction;
+see item 2b above, which this creates a submission-time obligation for.
+
+Two real defects surfaced while doing it, both of which predate the rewrite:
+
+1. **The gate figure's caption was wrong.** It said the plus sign marked an
+   isoform whose verdict changes under "the replacement rule selected here, a
+   minimum of 50 held-out molecules". It does not. `figures/fig4_gate.py`
+   compares `deployed_single_split_verdicts` against the **chosen** rule, so
+   the plus marks an isoform whose verdict differs between the deployed rule
+   read off **one** split and the selected rule read off all twenty. The only
+   isoform it marks is CA III, and the reason is worth having in the paper
+   rather than mislabelled: on the single split the deployed rule was
+   originally read off, CA III reached R2 0.44 on 16 held-out molecules and
+   **would have been scored**, where its majority verdict over 20 splits is to
+   withhold. That is the paper's own thesis demonstrated on its own gate, and
+   the caption had been describing something else. Two macros
+   (`CaThreeSingleSplitRsq`, `CaThreeSingleSplitMolecules`) were added to
+   `analysis/make_numbers.py` so both figures are ledger-backed, and the fact
+   now appears in the Results as well as the caption.
+
+2. **`refs.bib` had a silently corrupted entry.** The `elsayad2026b` record
+   carried three `%` comment lines *inside* the entry braces. BibTeX has no
+   comment syntax inside an entry, so it consumed the author, title, journal
+   and year fields: the reference had been compiling as an empty stub. The
+   comment has been moved above the entry, where BibTeX ignores it, and the
+   bibliography now builds with zero warnings. Worth checking any other
+   project `.bib` file for the same pattern.
+
+A third, cosmetic: the figures had been built on two different machines, so
+some embedded Times New Roman and others STIXGeneral, mixing two faces across
+figures in one paper. `figures/style.py` now pins STIXGeneral first, which
+matplotlib ships, so the figures render identically wherever they are built.
 
 ## 7. Honest summary of what this paper is
 

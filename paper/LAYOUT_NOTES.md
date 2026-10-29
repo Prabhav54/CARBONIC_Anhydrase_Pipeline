@@ -1,4 +1,40 @@
-# Layout notes: matching the Nucleic Acids Research Web Server style
+# Layout notes
+
+## Current layout (what `main.tex` actually sets)
+
+As of 29 October 2026 the manuscript follows
+`paper_context/CA_manuscript_final.pdf`, the authors' own earlier paper, not
+the NAR Web Server style recorded below. The change came with a rewrite that
+cut the paper from 17 pages to 9 and stopped framing it as a web-server paper.
+
+What that means in the preamble:
+
+- US Letter, two columns, 10 pt Times (`mathptmx`), 0.62 cm column separation.
+- Full-width title block, then the abstract as the first element of the
+  two-column flow, followed by a keywords line.
+- Section headings bold **serif** uppercase, subsections bold serif sentence
+  case. The NAR style below sets these in sans; that is the main visible
+  difference.
+- A running head: "Computational Drug Discovery" left, "Research Article"
+  right, page number centred at the foot.
+- Floats are placed in the source next to the text that needs them, rather
+  than collected at the end, so a reader meets each figure where it is
+  discussed.
+- Three figures and four tables. `figures/fig1_architecture.py`,
+  `fig5_selectivity.py` and `fig6_docking.py` still run and still write their
+  PDFs, but the manuscript no longer includes them; selectivity and docking
+  are carried by Table 4 and prose instead.
+
+House style the prose must keep (enforced by `analysis/qa_prose.py`): no en or
+em dashes anywhere, including LaTeX `--` and `---`; sentences under 45 words;
+no more than two consecutive sentences opening with the same word; and no
+number in the prose that is not a macro from `numbers.tex`, apart from years,
+PDB IDs and protocol constants fixed in advance.
+
+## Reference measurements: Nucleic Acids Research Web Server style
+
+Kept because the measurements are real and may be wanted if the paper is ever
+retargeted at that journal. **These no longer describe `main.tex`.**
 
 Reference: `paper_context/swisstarget.pdf` (Gfeller, Grosdidier, Wirth, Daina,
 Michielin, Zoete, *Nucleic Acids Research* 2014, 42, W32 to W38, Web Server
