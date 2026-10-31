@@ -168,7 +168,7 @@ Two real defects surfaced while doing it, both of which predate the rewrite:
 
 1. **The gate figure's caption was wrong.** It said the plus sign marked an
    isoform whose verdict changes under "the replacement rule selected here, a
-   minimum of 50 held-out molecules". It does not. `figures/fig4_gate.py`
+   minimum of 50 held-out molecules". It does not. `figures/fig3_gate.py`
    compares `deployed_single_split_verdicts` against the **chosen** rule, so
    the plus marks an isoform whose verdict differs between the deployed rule
    read off **one** split and the selected rule read off all twenty. The only

@@ -45,36 +45,51 @@ def table1_data():
         d = e1["per_isoform"][label]
         kinds = e5[label]["types_kept"]
         ki, ic50 = kinds.get("Ki", 0), kinds.get("IC50", 0)
+        # The per-isoform molecule count is not shown: within one isoform it
+        # equals the pair count by construction, since repeated measurements of
+        # a molecule against that isoform were collapsed to one pair. Only the
+        # column total would carry information, and it is in the caption.
         rows.append(
-            f"{label} & {thousands(d['pairs'])} & {thousands(ki)} & "
-            f"{thousands(ic50)} & {thousands(d['molecules'])} & "
-            f"{thousands(d['scaffolds'])} & {d['pAffinity_median']:.2f} & "
+            f"{label} & {thousands(d['pairs'])} & "
+            f"{thousands(d['scaffolds'])} & {thousands(ki)} & "
+            f"{thousands(ic50)} & {d['pAffinity_median']:.2f} & "
             f"{d['pAffinity_iqr']:.2f} \\\\")
 
     total_ki = sum(e5[l]["types_kept"].get("Ki", 0) for l in ISOFORM_ORDER)
     total_ic50 = sum(e5[l]["types_kept"].get("IC50", 0) for l in ISOFORM_ORDER)
 
     write("table1_data.tex", [
-        r"\begin{tabular}{lrrrrrrr}",
+        r"\begin{tabular}{lrrrrrr}",
         r"\toprule",
-        r"Isoform & Pairs & $K_\mathrm{i}$ & IC$_{50}$ & Molecules & "
-        r"Scaffolds & Median & IQR \\",
+        r"& \multicolumn{2}{c}{Curated} & \multicolumn{2}{c}{Measurements} "
+        r"& \multicolumn{2}{c}{\paff{}} \\",
+        r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}",
+        r"Isoform & Pairs & Scaffolds & $K_\mathrm{i}$ & IC$_{50}$ & "
+        r"Median & IQR \\",
         r"\midrule",
         *rows,
         r"\midrule",
-        f"Total & {thousands(e1['n_pairs'])} & {thousands(total_ki)} & "
-        f"{thousands(total_ic50)} & {thousands(e1['n_molecules'])} & "
-        f"{thousands(e1['n_scaffolds'])} & & \\\\",
+        f"Total & {thousands(e1['n_pairs'])} & "
+        f"{thousands(e1['n_scaffolds'])} & {thousands(total_ki)} & "
+        f"{thousands(total_ic50)} & & \\\\",
         r"\bottomrule",
         r"\end{tabular}",
-        r"\\[2pt]",
-        r"{\footnotesize Pairs and Molecules are counted after collapsing "
-        r"repeated measurements of the same molecule against the same isoform "
-        r"to their median, so they are equal within a row. The $K_\mathrm{i}$ "
-        r"and IC$_{50}$ columns count measurements \emph{before} that "
-        r"collapsing and therefore sum to more than Pairs. The Molecules "
-        r"total is smaller than the Pairs total because most molecules are "
-        r"measured against several isoforms.}",
+        r"\\[4pt]",
+        # The note sets to the full text width and flush left. Left to itself
+        # inside the centred table* it comes out centred and ragged on both
+        # sides, which reads as a stray fragment of the caption.
+        r"\begin{minipage}{\textwidth}\footnotesize\raggedright",
+        f"A pair is one (molecule, isoform) combination after collapsing "
+        f"repeated measurements of that molecule against that isoform to their "
+        f"median. The two measurement columns count records \\emph{{before}} "
+        f"collapsing, so they sum to more than the pairs they produce. The "
+        f"{thousands(e1['n_pairs'])} pairs come from "
+        f"{thousands(e1['n_molecules'])} distinct molecules, fewer than the "
+        f"pair total because most molecules are measured against several "
+        f"isoforms. Scaffolds are Bemis-Murcko with stereochemistry removed "
+        f"and are not disjoint between isoforms, so their total is the union "
+        f"rather than the sum of the column.",
+        r"\end{minipage}",
     ])
 
 
@@ -173,37 +188,7 @@ def table3_gate():
     ])
 
 
-def table4_selectivity():
-    e6 = ledger.read("e6_selectivity")["values"]
-    survivors = e6["verdicts"]["pairs_where_shared_beats_all_baselines_scaffold_split"]
-    rows = []
-    for key in survivors:
-        v = e6["pairs"][key]
-        s = v["spearman"]
-        name = key.split("|")[0].replace("minus", "vs")
-        rows.append(
-            f"{name} & {v['n_test_shared_mean']:,.0f} & "
-            f"{s['shared']['mean']:.3f} & "
-            f"{s.get('per_isoform', {}).get('mean', float('nan')):.3f} & "
-            f"{s.get('neighbour', {}).get('mean', float('nan')):.3f} \\\\")
-
-    write("table4_selectivity.tex", [
-        r"\begin{tabular}{lrrrr}",
-        r"\toprule",
-        r"Pair & $n$ & Shared & Per-isoform & Neighbour \\",
-        r"\midrule",
-        *rows,
-        r"\bottomrule",
-        r"\end{tabular}",
-        r"\\[2pt]",
-        r"{\footnotesize The constant baseline is omitted from this table "
-        r"because a predictor with no variance has no rank correlation; it is "
-        r"compared on mean absolute error instead, and the shared model beats "
-        r"it on every pair listed.}",
-    ])
-
-
-def table5_docking():
+def table4_docking():
     e7 = ledger.read("e7_docking_check")["values"]
     rows = []
     structures = [("3HS4", "CA II, acetazolamide"), ("3MDZ", "CA VII, ethoxzolamide")]
@@ -232,7 +217,7 @@ def table5_docking():
         sweep.append(f"{pdb_id} & {row['isoform']} & "
                      f"{row['min_zinc_distance_A']:.2f} \\\\")
 
-    write("table5_docking.tex", [
+    write("table4_docking.tex", [
         r"\begin{tabular}{llrrrr}",
         r"\toprule",
         r"Structure & Scoring & Rank 1 & Closest & Rank & N--Zn \\",
@@ -256,8 +241,7 @@ def main():
     table1_data()
     table2_splits()
     table3_gate()
-    table4_selectivity()
-    table5_docking()
+    table4_docking()
 
 
 if __name__ == "__main__":

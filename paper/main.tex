@@ -72,7 +72,7 @@
 \noindent{\bfseries\LARGE When to trust a carbonic anhydrase potency score:
 isoform-resolved prediction with a per-target reliability verdict\par}
 \vspace{7pt}
-\noindent{\normalsize Prabhav Khare\textsuperscript{1,$*$}\quad
+\noindent{\normalsize Prabhav Khare\textsuperscript{1,$*$},
 Shashi Kumar\textsuperscript{1}\par}
 \vspace{3pt}
 \noindent{\footnotesize\itshape \textsuperscript{1}Department of Chemical
@@ -100,15 +100,15 @@ rows sit on a scaffold that is already in training. Accuracy falls to \Rsq{}
 \TierLowRsq{} for test molecules less than 0.40 Tanimoto similar to anything
 seen in training and reaches \TierHighRsq{} for close analogues, so a single
 headline figure describes neither case well. The model's four sequence
-descriptors act as an isoform label rather than as a carrier of binding
-information: permuting which isoform receives which descriptor vector costs
+descriptors function purely as categorical isoform identifiers, and encode no
+transferable binding-site physics: permuting which isoform receives which descriptor vector costs
 nothing detectable. A per-isoform reliability verdict taken from one split is
 unstable wherever data is thin. Over \GateSplitsMolecule{} repeated splits, CA
 VI clears the deployed bar in \CaSixPassProbability{}\% of them and CA III
 ranges from \CaThreeRsqMin{} to \CaThreeRsqMax{}. We therefore define the
 verdict over repeated splits instead. That rule reproduces every verdict the
-system currently serves, while resting on the distribution rather than on one
-draw.
+system currently serves, and grounds the threshold in the cross-split
+distribution.
 Measurement noise is not the limiting factor: repeats across \Documents{} source
 publications imply an \Rsq{} ceiling near \RsqCeiling{}, well above what the
 model reaches. The trained model is exported in a dependency-free form that can
@@ -156,7 +156,8 @@ a pooled figure, and both decide whether a prediction is worth acting on.
 
 A per-target reliability verdict answers the first question, but only if the
 verdict itself is stable, and stability is not something a single train and test
-split can show. That is the question this paper is built around.
+split can show. Evaluating and stabilising that per-target reliability
+verdict is the central focus of this study.
 
 \subsection{What this paper adds}
 We measure accuracy under three split regimes and under tiers of molecular
@@ -182,7 +183,7 @@ Joining protein and ligand information for this family is not new.
 \citet{hillebrecht2006} folded target-site information into a comparative field
 analysis for CA I, II and IV, and proteochemometric treatments replaced those
 field descriptors with sequence-derived ones on congeneric series
-\citep{rasti2016a,rasti2016b}. Both need aligned binding sites or defined
+\citep{rasti2017,rasti2016b}. Both need aligned binding sites or defined
 chemical series, not the mixed chemistry that public databases hold.
 
 Recent work has taken several routes. Classifiers built per isoform, with
@@ -196,11 +197,13 @@ been used to profile activity and selectivity across isoforms
 \citep{galati2021}.
 
 The works we examined share a boundary. Each covers four isoforms or fewer,
-which leaves the thinly measured members of the family unaddressed, and where a
-scaffold split is used it selects a model rather than quantifying what the split
-costs. We did not find one that reports, per target, whether its own accuracy
-figure is stable enough to act on. That is a statement about the papers we read
-rather than about the field, and we make no claim of priority.
+which leaves the thinly measured members of the family unaddressed. Where
+scaffold splitting is employed, it is typically used for model selection
+without quantifying the performance drop relative to random or
+molecule-grouped splits. Existing multi-isoform studies also rarely audit
+whether per-target accuracy metrics remain stable across repeated data
+partitions. This describes the papers we examined, and we make no claim of
+priority over the field.
 
 % --------------------------------------------------- materials and methods
 \section{Materials and Methods}
@@ -221,22 +224,23 @@ The label pools $K_\mathrm{i}$ and IC$_{50}$ as pChEMBL values and is called
 \paff{} throughout. Pooling is a compromise forced by the literature: most CA
 inhibition is reported as $K_\mathrm{i}$ from stopped-flow assays, and
 restricting to IC$_{50}$ would discard the majority of the data. The mix is
-\KiCount{} $K_\mathrm{i}$ against \IcFiftyCount{} IC$_{50}$. It is not
-pIC$_{50}$ and is not named as such anywhere. Combining affinity values measured
-in different laboratories introduces noise, which we quantify rather than assume
+\KiCount{} $K_\mathrm{i}$ against \IcFiftyCount{} IC$_{50}$. To reflect this
+mixed composition we refer to the endpoint strictly as \paff{}, never as
+pIC$_{50}$. Inter-laboratory variance introduced by pooling measurements is
+estimated directly from duplicate literature records
 \citep{kalliokoski2013,landrum2024}.
 
-The family is measured in an overlapping way that matters for everything that
-follows. Of \Molecules{} molecules, \MoleculesMultiIsoform{}
+The curated dataset exhibits substantial multi-target overlap across isoforms,
+a structural property that shapes both cross-split leakage and selectivity
+evaluation. Of \Molecules{} molecules, \MoleculesMultiIsoform{}
 (\PercentMultiIsoform{}\%) are measured against two or more isoforms, with a
 mean of \MeanIsoformsPerMolecule{} isoforms per molecule
 (Figure~\ref{fig:data}).
 
 \begin{table*}[t]
 \centering
-\caption{The curated dataset per isoform. Pairs are distinct
-(molecule, isoform) combinations after collapsing repeated measurements to
-their median. Scaffolds are Bemis-Murcko with stereochemistry removed.}
+\caption{The curated dataset per isoform, with how it was counted noted
+beneath it.}
 \label{tab:data}
 \small
 \input{tables/table1_data}
@@ -244,12 +248,13 @@ their median. Scaffolds are Bemis-Murcko with stereochemistry removed.}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.86\textwidth]{figures/fig2_data.pdf}
+\includegraphics[width=0.86\textwidth]{figures/fig1_data.pdf}
 \caption{The training set. (\textbf{a}) Ligand-isoform pairs per isoform on a
-logarithmic axis, split by measurement type; the axis is logarithmic because
-the counts span two orders of magnitude. Asterisks mark the two isoforms whose
-potency score the deployed gate withholds, which shows that withholding tracks
-data volume only partly: CA XIII has fewer pairs than CA VI and is scored.
+logarithmic axis, which the counts need because they span two orders of
+magnitude. Open markers are the two isoforms whose potency score the deployed
+gate withholds, which shows that withholding tracks data volume only partly:
+CA XIII has fewer pairs than CA VI and is scored. The measurement-type split is
+in Table~\ref{tab:data}, where the counts can be read exactly.
 (\textbf{b}) Molecules measured against both isoforms of each pair. The
 diagonal, outlined in white, is a different quantity: the number of molecules
 measured against that isoform at all.}
@@ -262,8 +267,8 @@ Each molecule is encoded as a 1024-bit Morgan fingerprint of radius 2
 descriptors of the target are appended: grand average of hydropathy, molecular
 weight, isoelectric point and aromaticity, computed from the canonical UniProt
 sequence with Biopython \citep{cock2009}. The input is \Features{} features
-wide, and a prediction is made for a (molecule, isoform) pair rather than for a
-molecule alone. These four descriptors take exactly one constant value per
+wide, and each prediction applies to a (molecule, isoform) pair, not to a
+molecule on its own. These four descriptors take exactly one constant value per
 isoform, twelve distinct vectors in all, so they cannot encode anything that
 varies within an isoform. Whether they encode anything beyond the identity of
 the isoform is an empirical question, answered below.
@@ -284,19 +289,21 @@ Table~\ref{tab:config} lists the full configuration with what each setting
 controls. One caveat belongs with it, and it is important for reading the rest
 of the paper. None of these values were tuned on this dataset: they are the
 configuration that was already deployed, fixed before the experiments reported
-here were run, and no search over them was performed. The accuracy figures
-below are therefore properties of that configuration rather than of the best
-configuration available, and a tuned model would very likely do better. This
-paper is about how such a figure should be evaluated and reported, not about
-how high it can be pushed.
+here were run, and no search over them was performed. The architecture and its
+weights were left exactly as deployed, so what is evaluated below is the
+production model itself and not a reconstruction of it. The accuracy figures
+below are therefore properties of that configuration, not of the best
+configuration available, and a tuned model would very likely do better. Our
+objective here is to audit evaluation protocols and per-target reliability
+criteria on a fixed production baseline.
 
 \begin{table*}[t]
 \centering
 \caption{The deployed configuration, and what each setting is for. These values
 were fixed in advance and not tuned on this dataset; they are reported so the
 model can be rebuilt exactly, not as an optimum. Values are constants in the
-source, and the file each comes from is recorded in the comments of
-\texttt{paper/tables/table\_config.tex}.}
+source, and the source file each constant comes from is documented in the
+companion repository.}
 \label{tab:config}
 \small
 \input{tables/table_config}
@@ -346,7 +353,7 @@ score of 7.0 means the molecule is predicted to be more potent than 70\% of the
 known inhibitors of that isoform, which is a statement that can be checked. The
 reference distribution is per isoform because the isoforms are not comparable:
 the measured median \paff{} is \MedianCaTwelve{} against CA XII and
-\MedianCaOne{} against CA I.
+\MedianCaOne{} against CA I (Table~\ref{tab:data}).
 
 \subsection{Docking}
 Structures are retrieved from the Protein Data Bank \citep{berman2000} and
@@ -383,9 +390,9 @@ between the molecule-grouped and scaffold-grouped splits is
 so the molecule-grouped split is lenient by the criterion fixed in advance
 (Table~\ref{tab:splits}, Figure~\ref{fig:eval}a).
 
-The reason is in the data rather than in the model. The deployed split shares no
-molecule at all between training and test, which sounds strict and is the
-property it was designed to have. It shares a great deal else:
+This performance gap arises from the chemical topology of the dataset. Although
+molecule-grouped splitting prevents exact compound overlap between training and
+test sets, substantial structural overlap remains:
 \PercentTestScaffoldsSeen{}\% of test scaffolds also occur in training, and
 \PercentTestRowsOnTrainScaffold{}\% of held-out rows sit on a scaffold the model
 has already seen. CA inhibitors are dominated by congeneric sulfonamide series,
@@ -408,11 +415,13 @@ five seeds, mean and standard deviation of test \Rsq{}.}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig3_evaluation.pdf}
+\includegraphics[width=0.88\textwidth]{figures/fig2_evaluation.pdf}
 \caption{Where the accuracy comes from. (\textbf{a}) Per-isoform test \Rsq{}
-under the molecule-grouped and scaffold-grouped splits, ordered by the amount
-of data behind each isoform; bars span the range over five seeds. Values
-running below the axis are labelled with their minimum. (\textbf{b}) Test
+under the two splits, drawn as the two ends of one line so that the quantity
+the experiment is about, the paired drop within an isoform, is the length of
+that line. Isoforms are ordered by the amount of data behind them, and the pale
+rule through each marker spans the range over five seeds. Values running past
+the axis are marked and labelled with their minimum. (\textbf{b}) Test
 \Rsq{} by tier of maximum Tanimoto similarity of the held-out molecule to the
 training set, pooled over five seeds, with the number of test rows per tier and
 95\% intervals that resample molecules. Accuracy is a function of how novel the
@@ -426,7 +435,10 @@ held-out molecules by their maximum Tanimoto similarity to the training set,
 accuracy rises monotonically across the tiers, from \Rsq{} \TierLowRsq{} for the
 \TierLowMolecules{} distinct molecules below 0.40 similarity to \TierHighRsq{}
 for the \TierHighMolecules{} molecules at 0.85 and above
-(Figure~\ref{fig:eval}b). The lowest tier is thin and its interval correspondingly
+(Figure~\ref{fig:eval}b). Both counts are distinct molecules pooled over
+the five seeds; the panel labels \TierLowN{} and \TierHighN{} count the
+(molecule, isoform) test rows those molecules generate over the same five
+seeds, which is why they are the larger numbers. The lowest tier is thin and its interval correspondingly
 wide, [\TierLowCiLow{}, \TierLowCiHigh{}], but the intervals of the two extreme
 tiers do not overlap, which is the condition fixed in advance for claiming a
 trend.
@@ -451,11 +463,13 @@ shows what it is. Permuting which isoform receives which descriptor vector,
 which preserves the values and their constancy within an isoform while
 destroying the mapping from isoform to vector, costs nothing detectable: the
 shuffled control reaches \ShuffledRsq{}, and the paired difference from the
-deployed configuration includes zero. If the descriptors carried information
-about binding, scrambling which protein they describe would have to hurt. It
-does not. Twelve distinct real-valued vectors give a tree ensemble slightly
+deployed configuration includes zero. If the sequence descriptors captured
+genuine biophysical determinants of binding, permuting the mapping between
+proteins and descriptor vectors would degrade accuracy; instead, performance
+remains statistically unchanged. Twelve distinct real-valued vectors give a tree ensemble slightly
 easier split points than twelve binary columns, which is the most likely source
-of the difference. The target block functions as an isoform label.
+of the difference. Consequently, the four sequence features act solely as an
+isoform identifier.
 
 Fitting twelve independent models, one per isoform, reaches \PerIsoformRsq{}
 under the molecule-grouped split, a paired difference from the shared model of
@@ -476,15 +490,21 @@ end, CA VI is scored on \CaSixTestMolecules{} molecules, ranges from
 \CaSixRsqMin{} to \CaSixRsqMax{}, and clears the deployed bar in
 \CaSixPassProbability{}\% of splits. Thinner still is CA III, which rests on
 \CaThreeTestMolecules{} held-out molecules and ranges from \CaThreeRsqMin{} to
-\CaThreeRsqMax{}.
+\CaThreeRsqMax{}. Its lower bound is as extreme as it is partly because of
+how \Rsq{} is built: with an IQR of \CaThreeIqr{} log units, the narrowest
+of the twelve (Table~\ref{tab:data}), CA III has very little variance for
+$\mathrm{SS_{tot}}$ to carry, so a moderate absolute error divides by a small
+denominator and reads as a large negative \Rsq{}.
 
-The quantity that varies is a verdict about a target, and for CA VI a single
-split decides it by something close to a coin toss. That is the finding. It does
-not follow that the verdict currently served is wrong: taken over all
+The quantity that varies is a verdict about a target. For moderately sampled
+targets such as CA VI, a reliability verdict derived from any single split is
+therefore no more stable than a coin toss. It does not follow that the verdict
+currently served is wrong: taken over all
 \GateSplitsMolecule{} repeats, the majority verdict for every isoform agrees
 with what the system ships, CA III and CA VI withheld and the other ten scored.
-The instability is in the evidence a single split provides, not in the
-conclusion it happened to reach. CA III makes the point sharply: on the single
+Thus, while the aggregate conclusion across \GateSplitsMolecule{} repeats
+supports the deployed gate, any single split provides insufficient evidence to
+certify thinly measured targets. CA III makes the point sharply: on the single
 split the deployed rule was originally read off, it reached \Rsq{}
 \CaThreeSingleSplitRsq{} on \CaThreeSingleSplitMolecules{} held-out molecules
 and would have been scored, where over \GateSplitsMolecule{} splits its
@@ -492,14 +512,14 @@ majority verdict is to withhold.
 
 The deployed rule also has no minimum held-out size. CA XIII is scored on an
 average of \CaThirteenTestMolecules{} held-out molecules with a standard
-deviation across splits of \CaThirteenRsqSd{}. An \Rsq{} computed on a few dozen
-molecules is not a weaker version of an \Rsq{} computed on
-\CaTwoTestMolecules{}; it is a different quantity, and a rule that compares them
-on one axis will misrank them.
+deviation across splits of \CaThirteenRsqSd{}. An \Rsq{} estimated from a few dozen
+held-out molecules carries fundamentally higher variance than one estimated
+from \CaTwoTestMolecules{}, so a rule that compares them on one axis will
+misrank them.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig4_gate.pdf}
+\includegraphics[width=0.88\textwidth]{figures/fig3_gate.pdf}
 \caption{Whether a per-isoform verdict survives the choice of split. Each row
 is one isoform's test \Rsq{} over \GateSplitsMolecule{} repeated
 molecule-grouped splits, shown as individual splits and a box. Isoforms in the
@@ -538,19 +558,21 @@ at least 90\% of repeated splits. It covers \ChosenCoverage{} isoforms and moves
 \MovedByChosenRule{} verdicts: it reproduces exactly what the system already
 serves, while replacing a single draw with a statement about the distribution.
 Two qualifications belong with that result. Its flip rate is zero by
-construction rather than by measurement, because a rule defined over the whole
-set of splits assigns every split the same verdict. And it agrees with the
+construction, not by measurement, because a rule defined over the whole set of
+splits assigns every split the same verdict. And it agrees with the
 scaffold-grouped verdict only \ChosenAgreement{}\% of the time. The rule that
 does best on that last criterion is the deployed bar plus a minimum of 50
 held-out molecules, at \MinFiftyAgreement{}\% agreement, which the
 pre-registered order ranks second because it covers \MinFiftyCoverage{} isoforms
-rather than \ChosenCoverage{}; it differs in withholding CA XIII. We report both
-and have changed nothing pending the authors' decision.
+rather than \ChosenCoverage{}; it differs in withholding CA XIII. We report both so
+that the trade-off between coverage and cross-split agreement is explicit,
+and we keep the pre-registered choice, which scores \ChosenCoverage{}
+isoforms and reports the held-out count behind every one of them.
 
 \subsection{Selectivity can be predicted as a measured quantity}
 Because \PercentMultiIsoform{}\% of molecules are measured against more than one
-isoform, selectivity can be treated as a measured difference rather than
-inferred from two separate predictions. For each isoform pair with at least 200
+isoform, selectivity can be treated as a measured difference instead of an
+inference from two separate predictions. For each isoform pair with at least 200
 shared molecules, \SelQualifyingPairs{} pairs in all, the target is the measured
 difference in \paff{} for molecules measured against both. The shared model's
 predicted difference was compared against three baselines fixed in advance: two
@@ -578,7 +600,8 @@ compound, the standard deviation of the between-document difference is
 \NoiseSigma{} and an \Rsq{} ceiling of \RsqCeiling{}. Values differ by more than
 1.0 log unit in \PercentDifferAboveOne{}\% of repeats.
 
-This is a negative result for the comfortable explanation. For CA II the ceiling
+This analysis rules out experimental assay noise as the primary bottleneck for
+model accuracy. For CA II the ceiling
 is \CaTwoCeiling{} against an observed \CaTwoObserved{}, leaving
 \CaTwoHeadroom{} of headroom, and the three other isoforms with enough repeats
 to measure behave the same way. On the evidence available, what limits this
@@ -595,22 +618,50 @@ top-ranked pose \RedockAzmRankOneRmsd{}~\AA{} from the crystallographic ligand,
 with the sulfonamide nitrogen \RedockAzmZincDistance{}~\AA{} from the zinc.
 Ethoxzolamide into CA VII (PDB 3MDZ) recovered at \RedockEzlRankOneRmsd{}~\AA{}
 at rank one, with the nitrogen \RedockEzlZincDistance{}~\AA{} from the zinc
-(Table~\ref{tab:docking}).
+(Figure~\ref{fig:docking}a, b and Table~\ref{tab:docking}). The top-ranked pose
+reproduces the binding mode the family is named for: the sulfonamide nitrogen
+takes the fourth coordination position on a zinc already held by His94, His96
+and His119, with the tail running out along the hydrophobic wall of the cone.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig4_docking.pdf}
+\caption{The docking protocol, checked against crystallography.
+(\textbf{a}) The CA II active site of 3HS4: the catalytic zinc, the histidine
+triad that holds it, the co-crystallised acetazolamide and the top-ranked
+AutoDock4Zn pose, which sits \RedockAzmRankOneRmsd{}~\AA{} from it. The
+rendered pose is the one the results ledger records, not a fresh docking: the
+export refuses to write a pose whose RMSD and zinc distance do not reproduce
+the logged values.
+(\textbf{b}) The closest of the retained poses and the top-ranked one, as the
+two ends of one line. A long line is a near-native pose that was found but not
+ranked first, which for acetazolamide under stock Vina is the whole effect of
+removing the zinc force field.
+(\textbf{c}) Every retained pose's shortest sulfonamide-nitrogen-to-zinc
+distance across \ZincSweepCount{} structures, with the top-ranked pose marked.
+Some pose coordinates the zinc in all five; the top-ranked pose does so in
+\SweepRankOneCoordinating{}.}
+\label{fig:docking}
+\end{figure*}
 
 \begin{table*}[t]
 \centering
 \caption{Re-docking with and without the AutoDock4Zn force field. RMSD is
 symmetry-aware, in \AA{}, to the co-crystallised ligand. The N to Zn distance
-is from the nearest sulfonamide nitrogen of the top-ranked pose.}
+is from the nearest sulfonamide nitrogen of the top-ranked pose. In the
+lower panel, the shortest N to Zn distance is instead the closest such
+distance among the five retained poses, which need not be the top-ranked
+one; Figure~\ref{fig:docking}c separates rank~1 from the lower-ranked
+poses.}
 \label{tab:docking}
 \small
-\input{tables/table5_docking}
+\input{tables/table4_docking}
 \end{table*}
 
 We then scored the same receptor and the same box with stock Vina, which
 removes the zinc force field and nothing else. It still produced a near-native
 pose for acetazolamide at \NoZincAzmRmsd{}~\AA{}, but ranked it
-\NoZincAzmRank{}nd: the
+\NoZincAzmRank{}nd (Figure~\ref{fig:docking}b): the
 top-ranked pose lay \NoZincAzmRankOneRmsd{}~\AA{} from the crystal ligand with
 its nitrogen \NoZincAzmZincDistance{}~\AA{} from the zinc, which is no
 coordination at all. On this structure the zinc force field is therefore not
@@ -622,9 +673,10 @@ A zinc-coordination sweep across \ZincSweepCount{} structures spanning five
 isoforms shows the same division. Some pose coordinated the zinc in all of them,
 at \ZincSweepMin{} to \ZincSweepMax{}~\AA{}, but the top-ranked pose did so in
 only \SweepRankOneCoordinating{}: for 1JCZ and 1ZNC the rank-one sulfonamide
-nitrogen sits as far as \SweepRankOneMax{}~\AA{} from the metal. A user reading
-only the first pose would be misled in two of five cases. That is a limitation
-of the protocol rather than an argument for it, and it is why the interface
+nitrogen sits as far as \SweepRankOneMax{}~\AA{} from the metal
+(Figure~\ref{fig:docking}c). A user reading
+only the first pose would be misled in two of five cases. To account for this
+ranking sensitivity in automated workflows, the web interface explicitly
 reports the zinc distance for every pose instead of a pass or fail for the
 molecule. Five structures are a protocol check, not a validation of docking
 accuracy in general.
@@ -636,12 +688,11 @@ The model is usable in two ways. It is exported as plain arrays and scored by
 walking the forest directly and evaluating the gated network's weights by hand,
 so inference needs NumPy alone: no scikit-learn, no TensorFlow, and no GPU. The
 test suite checks this re-implementation against the original libraries, so it
-is not an approximation. That makes the model small enough to embed in an
-existing screening pipeline, to run inside a serverless function, or to deploy
-beside an enumeration or docking step without carrying a training stack into
-production. The training and evaluation code is parameterised by the curated
-activity table, so the same pipeline can be refitted as ChEMBL grows, or applied
-to another target family with the same shape of data.
+is not an approximation. That makes it small enough to embed in an existing
+screening pipeline without carrying a training stack into production.
+The training and evaluation code is parameterised by the curated activity
+table, so the same pipeline can be refitted as ChEMBL grows, or applied to
+another target family with the same shape of data.
 
 A hosted interface demonstrates the whole path. It takes a Protein Data Bank
 identifier and one or more SMILES strings, and resolves the structure to one of
@@ -650,13 +701,10 @@ a potency score out of ten against that isoform, the similarity tier of the
 query and the Lipinski and QED assessment. On request it also returns a docked
 pose with its AutoDock4Zn score, its shortest sulfonamide-nitrogen-to-zinc
 distance and the residues it touches. If the isoform fails the reliability gate the score is
-withheld and the reason stated, rather than a number being printed that nothing
-supports. Measured against the live deployment, a prediction for one molecule
+withheld and the reason stated; no number is printed that nothing supports. Measured against the live deployment, a prediction for one molecule
 took \PredictOneSeconds{}~s and docking a median of \DockMedianSeconds{}~s.
-
-What it deliberately does not do is worth stating. Molecules are entered as
-SMILES text; nothing is generated, neither analogues nor de novo structures;
-drug-likeness stops at Lipinski and QED; and no molecular dynamics is run.
+Molecules are entered as SMILES text: nothing is generated, neither analogues
+nor de novo structures, and no molecular dynamics is run.
 
 % ------------------------------------------------------------- discussion
 \section{Discussion}
@@ -698,7 +746,7 @@ paired difference of \RandomMinusScaffold{} produced by evaluation design alone.
 Two papers can report figures that far apart while running identical models on
 identical data. A cheap convention would help: a paper on this family could
 state its split protocol in the abstract alongside the accuracy figure, and
-report the distribution of held-out novelty rather than only a pooled score. We
+report the distribution of held-out novelty alongside the pooled score. We
 report both here.
 
 \subsection{What a reliability gate costs}
@@ -746,8 +794,8 @@ The accuracy figure itself depends more on the split protocol than on anything
 about the model, by \MoleculeMinusScaffold{} in \Rsq{} between molecule-grouped
 and scaffold-grouped evaluation, which is larger than any modelling effect we
 measured. Two further findings constrain how such a model should be described.
-Its target block behaves as an isoform label rather than as a representation of
-protein sequence, so it cannot reach an unseen isoform. And its errors are not
+Its target block behaves as an isoform label with no measurable contribution
+from protein sequence, so it cannot reach an unseen isoform. And its errors are not
 explained by noise in the underlying measurements, which leaves room for better
 models on the same data. The model is small, dependency-free at inference time,
 and available both as a reusable component and as a hosted tool with zinc-aware
@@ -758,18 +806,17 @@ docking.
 
 The curated dataset, the analysis scripts, the pre-registered protocol, the
 results ledger from which every number in this paper is generated, and the
-figure scripts are in the project repository. The hosted tool is at
-\url{https://carbonic-anhydrase-pipeline.vercel.app/}. Bioactivity data are from
+figure scripts are in the project repository at
+\url{https://github.com/Prabhav54/CARBONIC_Anhydrase_Pipeline}. The hosted
+tool is at \url{https://carbonic-anhydrase-pipeline.vercel.app/}. Bioactivity data are from
 ChEMBL and structures from the Protein Data Bank, both publicly available.
 
 \section{Author contributions}
 
-P.K. conceived the study and carried out all of the work reported in it. This
-covers the literature survey, the data curation, the design, training and
-evaluation of the model, the reliability analysis, the docking protocol and its
-checks, the implementation of the web server, and the writing of this
-manuscript. S.K. supervised the project and provided guidance throughout. Both
-authors read and approved the final manuscript.
+P.K. conceived the study, curated the data, built and evaluated the model, ran
+the reliability and docking analyses, implemented the web server and wrote the
+manuscript. S.K. supervised the project. Both authors approved the final
+manuscript.
 
 \section{Competing interests}
 

@@ -176,6 +176,7 @@ MACROS = [
     # Median pAffinity for the two isoforms contrasted when explaining the score
     ("MedianCaTwelve", "e1_data_audit.values.per_isoform.CA XII.pAffinity_median", fixed(2)),
     ("MedianCaOne", "e1_data_audit.values.per_isoform.CA I.pAffinity_median", fixed(2)),
+    ("CaThreeIqr", "e1_data_audit.values.per_isoform.CA III.pAffinity_iqr", fixed(2)),
     # Pairs, not distinct molecules. 89% of molecules are measured against more
     # than one isoform, so summing per-isoform molecule counts would double
     # count and "between them" would be wrong. Pairs are additive by

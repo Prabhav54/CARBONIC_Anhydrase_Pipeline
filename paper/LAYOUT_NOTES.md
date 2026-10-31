@@ -20,10 +20,14 @@ What that means in the preamble:
 - Floats are placed in the source next to the text that needs them, rather
   than collected at the end, so a reader meets each figure where it is
   discussed.
-- Three figures and four tables. `figures/fig1_architecture.py`,
-  `fig5_selectivity.py` and `fig6_docking.py` still run and still write their
-  PDFs, but the manuscript no longer includes them; selectivity and docking
-  are carried by Table 4 and prose instead.
+- Four figures and four tables, numbered so that the script name, the output
+  PDF and the float in the manuscript all agree: `fig1_data`, `fig2_evaluation`,
+  `fig3_gate`, `fig4_docking`. Figure 4's first panel is a ray-traced render
+  rather than a plot, built by `figures/render_3hs4.py` under WSL; it writes
+  `fig4a_anchors.json` alongside the image so the label positions are projected
+  from PyMOL's camera instead of being placed by eye.
+- Selectivity is carried by prose alone. The figure and table it once had were
+  cut: the result is one paragraph, and neither float earned its space.
 
 House style the prose must keep (enforced by `analysis/qa_prose.py`): no en or
 em dashes anywhere, including LaTeX `--` and `---`; sentences under 45 words;

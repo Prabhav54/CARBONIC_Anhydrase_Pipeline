@@ -93,13 +93,21 @@ def panel(ax, letter, title, pad=6):
     ax.set_title(f"$\\bf{{{letter}}}$   {title}", loc="left", pad=pad)
 
 
-def save(fig, name):
-    """Writes vector PDF and 300 dpi PNG, as the paper plan requires."""
+def save(fig, name, pad=None):
+    """Writes vector PDF and 300 dpi PNG, as the paper plan requires.
+
+    `pad` overrides the default 0.02 in savefig.pad_inches. A figure that draws
+    with `clip_on=False`, as fig3_gate does for the points it cuts off the
+    axis, needs more: the tight bounding box is computed before those artists
+    are placed, so the default margin can shave the first character off the
+    left-hand tick labels.
+    """
     os.makedirs(OUT_DIR, exist_ok=True)
     pdf = os.path.join(OUT_DIR, f"{name}.pdf")
     png = os.path.join(OUT_DIR, f"{name}.png")
-    fig.savefig(pdf)
-    fig.savefig(png)
+    extra = {} if pad is None else {"pad_inches": pad}
+    fig.savefig(pdf, **extra)
+    fig.savefig(png, **extra)
     plt.close(fig)
     print(f"  wrote {pdf} and {png}")
     return pdf, png

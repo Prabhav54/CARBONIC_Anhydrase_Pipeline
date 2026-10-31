@@ -64,12 +64,17 @@ python -m analysis.e8_server_facts
 # 7. macros, tables and figures, all from results/ledger.json
 python -m analysis.make_numbers
 python -m analysis.make_tables
-python -m figures.fig1_architecture
-python -m figures.fig2_data
-python -m figures.fig3_evaluation
-python -m figures.fig4_gate
-python -m figures.fig5_selectivity
-python -m figures.fig6_docking
+python -m figures.fig1_data
+python -m figures.fig2_evaluation
+python -m figures.fig3_gate
+
+# 7b. figure 4 needs the docked pose rendered first, which needs PyMOL and
+#     Vina, so both of these run under Linux. e7_export_pose re-runs the 3HS4
+#     re-docking and refuses to write a pose that does not reproduce the
+#     ledger; render_3hs4 ray-traces panel (a) and writes its label anchors.
+python -m analysis.e7_export_pose
+python -m figures.render_3hs4
+python -m figures.fig4_docking
 
 # 8. quality checks and compile
 python -m analysis.qa_prose paper/main.tex

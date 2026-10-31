@@ -1,4 +1,4 @@
-"""Figure 4: the paper's main figure. Is a per-isoform verdict stable?
+"""Figure 3: the paper's main figure. Is a per-isoform verdict stable?
 
 One row per isoform. Each row shows the distribution of test R2 across repeated
 molecule-grouped splits as a strip of points with a box, against the 0.30 bar
@@ -13,7 +13,7 @@ reason an isoform can pass on very thin evidence.
 Isoforms whose verdict changes under the chosen replacement rule are marked.
 
 Run from the project root (after analysis.e4_gate_stability):
-    python -m figures.fig4_gate
+    python -m figures.fig3_gate
 """
 import os
 import sys
@@ -97,8 +97,10 @@ def main():
                         f"{'s' if outside.size > 1 else ''} below, "
                         f"lowest {outside.min():.2f}",
                         (left_limit + 0.03, i), textcoords="offset points",
-                        xytext=(0, 7), fontsize=5.8, color=style.VERMILLION,
-                        ha="left", va="bottom")
+                        xytext=(0, 7), fontsize=5.8, color="#B85000",
+                        ha="left", va="bottom", zorder=6,
+                        bbox=dict(facecolor="white", edgecolor="none",
+                                  alpha=0.85, pad=0.8))
 
     # Right-hand axis: the held-out size each verdict rests on.
     right = ax.twinx()
@@ -124,7 +126,10 @@ def main():
     # figure, which keeps the plotting area clear of text that would sit on top
     # of the data or collide with the axis label.
 
-    style.save(fig, "fig4_gate")
+    # The left-pointing markers are drawn with clip_on=False, outside the
+    # axes, so the tight bounding box needs a real margin: at the default 0.02
+    # inches the first character of the longest isoform names is shaved off.
+    style.save(fig, "fig3_gate", pad=0.15)
 
 
 if __name__ == "__main__":
