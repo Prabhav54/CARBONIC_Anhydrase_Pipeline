@@ -5,288 +5,468 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CA-Predictor</title>
 <meta name="description" content="Screen molecules against any human carbonic anhydrase structure: predicted potency out of 10, drug-likeness, and zinc-aware AutoDock4Zn docking.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.0.4/3Dmol-min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/smiles-drawer@2.1.7/dist/smiles-drawer.min.js" defer></script>
 <style>
-/* Indigo accent on a cool slate neutral. One accent only: indigo means "your
-   molecule, or the model's answer", slate means "reference", amber means "look
-   again". Radius scale: 14px panels, 8px tiles, 999px chips and buttons. */
+/* ──────────────────────────────────────────────────────────────────────────
+   Palette: deep marine navy for structure, a single ocean-blue accent for
+   "your molecule / the model's answer", teal for the zinc chemistry, slate for
+   reference data, amber for "look again". One accent only, as before -- the
+   semantics are what keep the results readable, so they are unchanged.
+   ────────────────────────────────────────────────────────────────────────── */
 :root {
   color-scheme: light;
-  --bg: #f3f4f8;
+  --navy-900: #05192b;
+  --navy-800: #0a2740;
+  --navy-700: #113751;
+
+  --bg: #eef2f6;
   --surface: #ffffff;
-  --surface-2: #f8f9fc;
-  --surface-3: #ecedf4;
-  --border: #e3e5ee;
-  --border-strong: #c6c9d8;
-  --text: #14161f;
-  --text-2: #525868;
-  --text-3: #868b9d;
-  --accent: #4338ca;
+  --surface-2: #f6f8fb;
+  --surface-3: #e8edf4;
+  --border: #dde4ec;
+  --border-strong: #bcc7d6;
+
+  --text: #0c1c2b;
+  --text-2: #4b5c6e;
+  --text-3: #7d8d9e;
+  --on-dark: #e9f1f8;
+  --on-dark-2: #9fb6cb;
+
+  --accent: #0a6fa8;
   --accent-ink: #ffffff;
-  --accent-soft: #eceafc;
-  --accent-line: #c0baf3;
-  --accent-dim: #9b93ea;
-  --ref: #8a90a6;
-  --ref-soft: #eceef4;
-  --warn: #8a5a0a;
-  --warn-soft: #fdf3e3;
+  --accent-soft: #e4f0f9;
+  --accent-line: #a9cde6;
+  --accent-dim: #5ba3cd;
+  --accent-bright: #2d9cdb;
+
+  --teal: #0e8f8f;
+  --teal-soft: #e0f3f2;
+
+  --ref: #8795a5;
+  --ref-soft: #eef1f5;
+  --warn: #8a5406;
+  --warn-soft: #fdf2e0;
   --danger: #a82b25;
-  --danger-soft: #fbeceb;
-  --ok: #0d6b4e;
-  --ok-soft: #e4f2ed;
-  --r-panel: 14px;
+  --danger-soft: #fbecea;
+  --ok: #0b6b4a;
+  --ok-soft: #e2f2eb;
+
+  --zinc: #d79214;
+  --pocket: #b4578c;
+  --box: #e05a3f;
+
+  --r-panel: 12px;
   --r-tile: 8px;
-  --shadow: 0 1px 2px rgba(20,22,31,.04), 0 12px 30px -16px rgba(20,22,31,.18);
-  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  --sans: ui-sans-serif, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --shadow-sm: 0 1px 2px rgba(10,39,64,.06);
+  --shadow: 0 1px 2px rgba(10,39,64,.05), 0 14px 34px -18px rgba(10,39,64,.26);
+  --shadow-lg: 0 30px 70px -28px rgba(5,25,43,.45);
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: "Inter", ui-sans-serif, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --viewer-bg: #071a2b;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+/* The dark palette is written once and emitted for both the system preference
+   and an explicit choice, so the two can never drift apart. */
+{% set dark_tokens %}
     color-scheme: dark;
-    --bg: #0f1118;
-    --surface: #171a24;
-    --surface-2: #1d2130;
-    --surface-3: #252a3a;
-    --border: #2a2f41;
-    --border-strong: #3d4457;
-    --text: #eef0f7;
-    --text-2: #a9b0c4;
-    --text-3: #7c8299;
-    --accent: #a5a0f7;
-    --accent-ink: #15123a;
-    --accent-soft: #232051;
-    --accent-line: #413c86;
-    --accent-dim: #6f69c9;
-    --ref: #7d849b;
-    --ref-soft: #222734;
-    --warn: #e0b36b;
-    --warn-soft: #2e2519;
-    --danger: #ec8d87;
-    --danger-soft: #38201e;
-    --ok: #6fc8a1;
-    --ok-soft: #16332a;
-    --shadow: 0 1px 2px rgba(0,0,0,.35), 0 12px 30px -16px rgba(0,0,0,.6);
+    --bg: #071320;
+    --surface: #0e1f30;
+    --surface-2: #142a3d;
+    --surface-3: #1b3548;
+    --border: #1e394f;
+    --border-strong: #2f5270;
+    --text: #e8f0f7;
+    --text-2: #a3b8cb;
+    --text-3: #7a90a6;
+    --accent: #5cb3e4;
+    --accent-ink: #042037;
+    --accent-soft: #10344e;
+    --accent-line: #275a7d;
+    --accent-dim: #3d80ad;
+    --accent-bright: #74c4f0;
+    --teal: #4fc7c0;
+    --teal-soft: #0e3433;
+    --ref: #7b90a5;
+    --ref-soft: #152b3d;
+    --warn: #e5b571;
+    --warn-soft: #30250f;
+    --danger: #ef918a;
+    --danger-soft: #3a1f1d;
+    --ok: #6ecba4;
+    --ok-soft: #0e3327;
+    --zinc: #e8ab3a;
+    --pocket: #d983b3;
+    --box: #f07a5f;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,.4);
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 14px 34px -18px rgba(0,0,0,.8);
+    --shadow-lg: 0 30px 70px -28px rgba(0,0,0,.9);
+{% endset %}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+{{ dark_tokens }}
   }
 }
+:root[data-theme="dark"] {
+{{ dark_tokens }}
+}
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
-.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
 a { color: var(--accent); text-underline-offset: 2px; }
-h1,h2,h3 { margin: 0; letter-spacing: -.014em; }
-h1 { font-size: 1.2rem; font-weight: 650; }
-h2 { font-size: 1.02rem; font-weight: 620; }
-h3 { font-size: .72rem; font-weight: 650; text-transform: uppercase; letter-spacing: .07em; color: var(--text-3); }
+h1,h2,h3 { margin: 0; letter-spacing: -.02em; }
+h1 { font-size: 1.14rem; font-weight: 650; }
+h2 { font-size: 1.02rem; font-weight: 650; }
+h3 { font-size: .7rem; font-weight: 650; text-transform: uppercase; letter-spacing: .09em; color: var(--text-3); }
 p { margin: 0; }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .muted { color: var(--text-2); }
 .small { font-size: .82rem; }
 
-header.masthead { border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 30; }
-.masthead-inner { display: flex; align-items: center; gap: 12px; min-height: 58px; }
-.mark { width: 28px; height: 28px; border-radius: var(--r-tile); background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font: 650 12px/1 var(--mono); flex: none; }
-.masthead p { color: var(--text-2); font-size: .82rem; }
+/* ── Animation primitives ── */
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(45,156,219,.45); } 70% { box-shadow: 0 0 0 10px rgba(45,156,219,0); } 100% { box-shadow: 0 0 0 0 rgba(45,156,219,0); } }
+@keyframes shimmer { from { background-position: -420px 0; } to { background-position: 420px 0; } }
+@keyframes drift { from { transform: translate3d(0,0,0); } to { transform: translate3d(-80px,-40px,0); } }
+.rise { animation: rise .5s cubic-bezier(.2,.7,.3,1) both; animation-delay: calc(var(--i, 0) * 70ms); }
 
-main { padding: 22px 0 64px; }
+/* ── Masthead ── */
+header.masthead { background: linear-gradient(100deg, var(--navy-900) 0%, var(--navy-800) 52%, #0c3550 100%); color: var(--on-dark); position: relative; overflow: hidden; }
+header.masthead::after { content: ""; position: absolute; inset: -40% -10%; pointer-events: none;
+  background-image: radial-gradient(circle at 18% 30%, rgba(45,156,219,.26), transparent 42%),
+                    radial-gradient(circle at 78% 70%, rgba(14,143,143,.22), transparent 46%); }
+.masthead-inner { display: flex; align-items: center; gap: 14px; min-height: 72px; position: relative; z-index: 1; flex-wrap: wrap; }
+.mark { width: 38px; height: 38px; flex: none; display: grid; place-items: center; font: 650 13px/1 var(--mono); letter-spacing: .02em;
+  color: #fff; background: linear-gradient(150deg, var(--accent-bright), var(--teal)); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.masthead h1 { color: #fff; }
+.masthead .tagline { color: var(--on-dark-2); font-size: .82rem; }
+.sources { margin-left: auto; display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+.sources span.lbl { color: var(--on-dark-2); font-size: .7rem; text-transform: uppercase; letter-spacing: .09em; }
+.sources a { color: var(--on-dark); font: 600 11.5px/1.9 var(--sans); text-decoration: none; padding: 1px 10px; border-radius: 999px;
+  border: 1px solid rgba(233,241,248,.22); background: rgba(233,241,248,.06); transition: background-color .18s, border-color .18s, transform .18s; }
+.sources a:hover { background: rgba(233,241,248,.16); border-color: rgba(233,241,248,.45); transform: translateY(-1px); }
+.theme-toggle { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 7px; background: rgba(233,241,248,.06);
+  border: 1px solid rgba(233,241,248,.22); color: var(--on-dark); font: 600 11.5px/1 var(--sans); padding: 7px 12px; border-radius: 999px; }
+.theme-toggle:hover { background: rgba(233,241,248,.16); border-color: rgba(233,241,248,.45); }
+.theme-toggle span[aria-hidden] { font-size: 13px; line-height: 1; }
 
-/* Numbered steps are the page's backbone. */
-.step { display: grid; grid-template-columns: 28px 1fr; gap: 14px; margin-bottom: 20px; }
-.step-rail { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.step-no { width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; font: 650 12px/1 var(--mono); border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-3); flex: none; }
-.step.done .step-no { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.step.active .step-no { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.step-line { flex: 1; width: 1px; background: var(--border); min-height: 10px; }
-.step-head { margin-bottom: 9px; }
-.step-head h2 { display: inline; }
-.step-head .hint { color: var(--text-3); font-size: .84rem; display: block; margin-top: 2px; max-width: 76ch; }
-.step.locked { opacity: .5; }
-@media (max-width: 700px) { .step { grid-template-columns: 1fr; } .step-rail { flex-direction: row; } .step-line { display: none; } }
+/* ── Sticky step rail ── */
+.rail { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: saturate(160%) blur(10px);
+  border-bottom: 1px solid var(--border); }
+.rail-inner { display: flex; align-items: center; gap: 4px; height: 50px; overflow-x: auto; scrollbar-width: none; }
+.rail-inner::-webkit-scrollbar { display: none; }
+.rail a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px; border-radius: 999px; text-decoration: none; color: var(--text-3);
+  font-size: .83rem; font-weight: 550; white-space: nowrap; transition: background-color .18s, color .18s; }
+.rail a:hover { background: var(--surface-2); color: var(--text); }
+.rail a .dot { width: 20px; height: 20px; border-radius: 999px; display: grid; place-items: center; font: 650 10.5px/1 var(--mono);
+  border: 1px solid var(--border-strong); color: var(--text-3); flex: none; transition: all .22s; }
+.rail a.done { color: var(--text); }
+.rail a.done .dot { background: var(--ok); border-color: var(--ok); color: #fff; }
+.rail a.current { color: var(--accent); background: var(--accent-soft); }
+.rail a.current .dot { border-color: var(--accent); color: var(--accent); animation: pulse-ring 2.4s ease-out infinite; }
+.rail a.todo { opacity: .55; pointer-events: none; }
+.rail .spacer { flex: 1; min-width: 8px; }
+.rail .target-chip { font: 600 12px/1 var(--mono); color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line);
+  padding: 6px 11px; border-radius: 999px; white-space: nowrap; }
+
+main { padding: 26px 0 72px; }
+
+/* ── Hero ── */
+.hero { position: relative; overflow: hidden; border-radius: var(--r-panel); color: var(--on-dark); margin-bottom: 26px;
+  background: linear-gradient(115deg, var(--navy-900), var(--navy-700) 60%, #0d4663); box-shadow: var(--shadow-lg); }
+.hero::before { content: ""; position: absolute; inset: -30%; opacity: .5; pointer-events: none;
+  background-image: radial-gradient(circle at 20% 20%, rgba(45,156,219,.34), transparent 38%),
+                    radial-gradient(circle at 85% 80%, rgba(14,143,143,.3), transparent 40%);
+  animation: drift 26s ease-in-out infinite alternate; }
+.hero-body { position: relative; z-index: 1; padding: 34px 30px 0; }
+.hero h2 { font-size: clamp(1.55rem, 3.4vw, 2.15rem); font-weight: 700; line-height: 1.16; color: #fff; max-width: 20ch; letter-spacing: -.03em; }
+.hero p { color: var(--on-dark-2); max-width: 62ch; margin-top: 12px; font-size: .95rem; }
+.hero-stats { position: relative; z-index: 1; display: flex; flex-wrap: wrap; margin-top: 28px; border-top: 1px solid rgba(233,241,248,.14); }
+.hero-stats div { flex: 1 1 180px; padding: 16px 30px; border-right: 1px solid rgba(233,241,248,.14); }
+.hero-stats div:last-child { border-right: 0; }
+.hero-stats .k { font-size: .64rem; text-transform: uppercase; letter-spacing: .1em; color: var(--on-dark-2); font-weight: 650; white-space: nowrap; }
+.hero-stats .v { font: 650 1.45rem/1.15 var(--mono); color: #fff; margin-top: 7px; }
+.hero-stats .v.word { font-size: 1.02rem; letter-spacing: -.01em; }
+.hero-stats .v small { display: block; font: 500 .72rem/1.4 var(--sans); color: var(--on-dark-2); margin-top: 4px; }
+
+/* ── Steps ── */
+.step { scroll-margin-top: 62px; margin-bottom: 26px; }
+.step-head { display: flex; align-items: baseline; gap: 11px; margin-bottom: 11px; flex-wrap: wrap; }
+.step-badge { font: 650 10px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent);
+  background: var(--accent-soft); border: 1px solid var(--accent-line); padding: 5px 9px; border-radius: 5px; flex: none; }
+.step.locked .step-badge { color: var(--text-3); background: var(--surface-3); border-color: var(--border); }
+.step-head h2 { font-size: 1.22rem; font-weight: 680; }
+.step-head .hint { color: var(--text-2); font-size: .87rem; flex-basis: 100%; max-width: 82ch; }
+.step.locked { opacity: .62; }
 
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-panel); box-shadow: var(--shadow); overflow: hidden; }
-.panel + .panel { margin-top: 14px; }
-.panel-head { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.panel + .panel { margin-top: 16px; }
+.panel-head { padding: 13px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--surface-2); }
+.panel-head h2 { font-size: .95rem; }
 .panel-head .note { color: var(--text-3); font-size: .8rem; flex: 1; }
-.panel-body { padding: 16px; }
+.panel-body { padding: 18px; }
 .panel-split { border-top: 1px solid var(--border); }
 
-/* Inputs */
-.field { display: grid; gap: 6px; }
-label { font-size: .82rem; font-weight: 600; }
+/* ── Inputs ── */
+.field { display: grid; gap: 7px; }
+label { font-size: .8rem; font-weight: 600; }
 .help { font-size: .79rem; color: var(--text-3); }
 input[type=text], textarea {
-  width: 100%; padding: 10px 12px; background: var(--surface-2); color: var(--text);
+  width: 100%; padding: 11px 13px; background: var(--surface-2); color: var(--text);
   border: 1px solid var(--border-strong); border-radius: var(--r-tile); font: 14px/1.5 var(--sans);
+  transition: border-color .18s, box-shadow .18s, background-color .18s;
 }
-input[type=text] { font-family: var(--mono); text-transform: uppercase; letter-spacing: .14em; font-size: 1rem; font-weight: 600; }
-textarea { font-family: var(--mono); font-size: 12.5px; min-height: 124px; resize: vertical; }
+input[type=text]:focus, textarea:focus { outline: none; border-color: var(--accent); background: var(--surface);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent); }
+input[type=text] { font-family: var(--mono); text-transform: uppercase; letter-spacing: .2em; font-size: 1.05rem; font-weight: 600; }
+textarea { font-family: var(--mono); font-size: 12.5px; min-height: 146px; resize: vertical; line-height: 1.7; }
 input::placeholder, textarea::placeholder { color: var(--text-3); letter-spacing: normal; font-weight: 400; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.row { display: flex; gap: 11px; align-items: flex-end; flex-wrap: wrap; }
 
-button { font: 600 14px/1 var(--sans); border-radius: 999px; border: 1px solid transparent; padding: 11px 20px; cursor: pointer; transition: background-color .15s, border-color .15s, transform .08s; }
+button { font: 600 14px/1 var(--sans); border-radius: 8px; border: 1px solid transparent; padding: 12px 20px; cursor: pointer;
+  transition: background-color .16s, border-color .16s, color .16s, transform .1s, box-shadow .16s; }
 button:active { transform: translateY(1px); }
-.btn-primary { background: var(--accent); color: var(--accent-ink); }
-.btn-primary:hover { background: color-mix(in srgb, var(--accent) 86%, black); }
-.btn-ghost { background: transparent; color: var(--text); border-color: var(--border-strong); padding: 6px 13px; font-size: 12.5px; }
-.btn-ghost:hover { background: var(--surface-2); border-color: var(--accent); }
+.btn-primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 1px 2px rgba(10,39,64,.2); }
+.btn-primary:hover { background: color-mix(in srgb, var(--accent) 86%, black); box-shadow: 0 6px 18px -8px var(--accent); }
+.btn-ghost { background: var(--surface); color: var(--text); border-color: var(--border-strong); padding: 7px 13px; font-size: 12.5px; border-radius: 7px; }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
 .btn-ghost[disabled] { opacity: .5; cursor: default; }
 .btn-ghost.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent); }
 .btn-link { background: none; border: 0; padding: 0; color: var(--accent); font-size: .79rem; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
-.suggest { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
-.suggest form { display: inline; }
-.suggest button { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); font: 600 12px/1 var(--mono); padding: 6px 11px; }
-.suggest button:hover { border-color: var(--accent); color: var(--accent); }
-.suggest button span { font-family: var(--sans); font-weight: 400; color: var(--text-3); margin-left: 6px; }
 
-/* Chips */
-.chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font: 600 11.5px/1.75 var(--sans); white-space: nowrap; border: 1px solid transparent; }
+/* Target suggestion cards */
+.suggest-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(188px, 1fr)); gap: 10px; margin-top: 14px; }
+.suggest-grid form { display: contents; }
+.suggest-card { display: block; width: 100%; text-align: left; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-tile);
+  padding: 11px 13px; cursor: pointer; transition: border-color .18s, transform .18s, box-shadow .18s, background-color .18s; }
+.suggest-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 10px 22px -14px var(--accent); background: var(--surface); }
+.suggest-card b { display: block; font: 650 1.02rem/1.2 var(--mono); letter-spacing: .05em; color: var(--text); }
+.suggest-card u { display: inline-block; text-decoration: none; margin-top: 5px; font: 600 10.5px/1.7 var(--sans); text-transform: uppercase;
+  letter-spacing: .07em; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 0 6px; }
+.suggest-card em { display: block; font-style: normal; color: var(--text-3); font-size: .78rem; margin-top: 5px; line-height: 1.45; }
+
+/* ── Chips ── */
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 999px; font: 600 11.5px/1.8 var(--sans); white-space: nowrap; border: 1px solid transparent; }
 .chip-accent { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
 .chip-ok { background: var(--ok-soft); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 26%, transparent); }
 .chip-warn { background: var(--warn-soft); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 26%, transparent); }
 .chip-plain { background: var(--surface-3); color: var(--text-2); border-color: var(--border); }
-.chip-lg { font-size: 12.5px; padding: 4px 11px; }
+.chip-lg { font-size: 12.5px; padding: 4px 12px; }
+a.chip { text-decoration: none; transition: border-color .16s, color .16s; }
+a.chip:hover { border-color: var(--accent); color: var(--accent); }
 
-.message { border-radius: var(--r-panel); padding: 13px 16px; font-size: .88rem; margin-bottom: 16px; }
+.message { border-radius: var(--r-panel); padding: 13px 16px; font-size: .88rem; margin-bottom: 18px; animation: rise .4s both; }
 .message-error { background: var(--danger-soft); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent); }
 .message-warn { background: var(--warn-soft); color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 26%, transparent); }
 
-/* Structure header */
-.structure-top { display: grid; grid-template-columns: 164px 1fr; gap: 16px; }
+/* ── Structure dossier ── */
+.structure-top { display: grid; grid-template-columns: 176px 1fr; gap: 20px; }
 @media (max-width: 760px) { .structure-top { grid-template-columns: 1fr; } }
-.struct-img { width: 164px; height: 164px; border-radius: var(--r-tile); border: 1px solid var(--border); background: var(--surface-3); object-fit: cover; display: block; }
-.struct-id { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-.struct-id .pdb { font: 650 1.5rem/1 var(--mono); letter-spacing: .02em; }
-.struct-title { color: var(--text-2); font-size: .87rem; margin-bottom: 10px; }
+/* The figure keeps its grid cell even when RCSB's image does not load, so the
+   dossier beside it is never squeezed into the image's column. */
+.struct-figure { width: 176px; aspect-ratio: 1; border-radius: var(--r-tile); border: 1px solid var(--border);
+  background: var(--surface-3); overflow: hidden; position: relative; }
+.struct-figure::after { content: attr(data-pdb); position: absolute; inset: 0; display: grid; place-items: center;
+  font: 650 1.1rem var(--mono); letter-spacing: .08em; color: var(--text-3); }
+.struct-img { width: 100%; height: 100%; object-fit: cover; display: block; position: relative; z-index: 1; background: var(--surface-3); }
+.struct-id { display: flex; align-items: baseline; gap: 11px; flex-wrap: wrap; margin-bottom: 5px; }
+.struct-id .pdb { font: 650 1.75rem/1 var(--mono); letter-spacing: .03em; }
+.struct-title { color: var(--text-2); font-size: .88rem; margin-bottom: 13px; max-width: 72ch; }
 .facts { display: flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--border); border-radius: var(--r-tile); overflow: hidden; }
-.fact { padding: 7px 12px; flex: 1 1 100px; border-right: 1px solid var(--border); background: var(--surface-2); }
+.fact { padding: 8px 13px; flex: 1 1 110px; border-right: 1px solid var(--border); background: var(--surface-2); }
 .fact:last-child { border-right: 0; }
-.fact dt { color: var(--text-3); font-size: .66rem; text-transform: uppercase; letter-spacing: .06em; }
-.fact dd { margin: 2px 0 0; font-size: .85rem; font-weight: 550; }
+.fact dt { color: var(--text-3); font-size: .64rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 650; }
+.fact dd { margin: 3px 0 0; font-size: .86rem; font-weight: 580; }
 
-/* Target context: three claims of different strength, kept apart */
-.claim { display: grid; gap: 3px; padding: 10px 0; border-top: 1px dashed var(--border); }
+.claim { display: grid; gap: 4px; padding: 12px 0; border-top: 1px dashed var(--border); }
 .claim:first-of-type { border-top: 0; padding-top: 0; }
-.claim-label { font-size: .68rem; text-transform: uppercase; letter-spacing: .07em; color: var(--text-3); font-weight: 650; }
-.claim-body { font-size: .86rem; color: var(--text-2); }
+.claim-label { font-size: .66rem; text-transform: uppercase; letter-spacing: .09em; color: var(--text-3); font-weight: 680; }
+.claim-body { font-size: .88rem; color: var(--text-2); }
 .claim-body b { color: var(--text); font-weight: 600; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.drug-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.drug-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
 
-/* 3D site */
-.site-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
-@media (max-width: 860px) { .site-grid { grid-template-columns: 1fr; } }
-#viewer3d { width: 100%; height: 320px; border: 1px solid var(--border); border-radius: var(--r-tile); background: var(--surface-2); position: relative; }
-.viewer-controls { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 9px; }
-.viewer-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: .75rem; color: var(--text-3); margin-top: 8px; }
+/* ── 3D site ── */
+.site-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 20px; }
+@media (max-width: 880px) { .site-grid { grid-template-columns: 1fr; } }
+.viewer-frame { position: relative; border-radius: var(--r-tile); overflow: hidden; border: 1px solid var(--navy-700); background: var(--viewer-bg); }
+#viewer3d { width: 100%; height: 352px; position: relative; }
+.viewer-toolbar { position: absolute; left: 10px; bottom: 10px; z-index: 5; display: flex; gap: 6px; flex-wrap: wrap; }
+.viewer-toolbar button { background: rgba(7,26,43,.74); border: 1px solid rgba(233,241,248,.2); color: var(--on-dark); font: 600 11.5px/1 var(--sans);
+  padding: 6px 11px; border-radius: 999px; backdrop-filter: blur(6px); }
+.viewer-toolbar button:hover { border-color: var(--accent-bright); color: #fff; }
+.viewer-toolbar button.on { background: var(--accent-bright); border-color: var(--accent-bright); color: #04203a; }
+.viewer-tag { position: absolute; right: 10px; top: 10px; z-index: 5; font: 600 10.5px/1.8 var(--mono); letter-spacing: .06em;
+  color: var(--on-dark-2); background: rgba(7,26,43,.7); border: 1px solid rgba(233,241,248,.16); padding: 1px 9px; border-radius: 999px; }
+.viewer-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .76rem; color: var(--text-3); margin-top: 10px; }
 .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: 0; }
-.residues { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-.res { font: 550 11.5px/1.75 var(--mono); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; background: var(--surface-2); color: var(--text-2); }
-.res.coord { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
-.kv { font-family: var(--mono); font-size: .77rem; color: var(--text-2); line-height: 1.8; }
+.residues { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.residues[hidden] { display: none; }
+.res { font: 550 11.5px/1.8 var(--mono); border: 1px solid var(--border); border-radius: 999px; padding: 1px 9px; background: var(--surface-2); color: var(--text-2); }
+.res.coord { background: var(--teal-soft); color: var(--teal); border-color: color-mix(in srgb, var(--teal) 32%, transparent); }
+.kv { font-family: var(--mono); font-size: .78rem; color: var(--text-2); line-height: 1.85; }
 
-/* Headline numbers */
-.summary { display: flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--border); border-radius: var(--r-panel); overflow: hidden; background: var(--surface); box-shadow: var(--shadow); margin-bottom: 14px; }
-.summary-cell { flex: 1 1 170px; padding: 13px 16px; border-right: 1px solid var(--border); }
-.summary-cell:last-child { border-right: 0; }
-.summary-cell .k { font-size: .68rem; text-transform: uppercase; letter-spacing: .07em; color: var(--text-3); font-weight: 650; }
-.summary-cell .v { font: 650 1.32rem/1.2 var(--mono); margin-top: 3px; }
-.summary-cell .v small { font-family: var(--sans); font-size: .72rem; font-weight: 500; color: var(--text-3); margin-left: 4px; }
-.summary-cell.hero { background: var(--accent-soft); }
-.summary-cell.hero .k, .summary-cell.hero .v { color: var(--accent); }
+/* ── Results summary ── */
+/* Two columns only when there is a gauge to put in the first one: with potency
+   withheld the stat cells take the whole width instead of the gauge's column. */
+.result-hero { display: grid; grid-template-columns: 1fr; gap: 0; border: 1px solid var(--border); border-radius: var(--r-panel);
+  overflow: hidden; background: var(--surface); box-shadow: var(--shadow); margin-bottom: 16px; }
+.result-hero.with-gauge { grid-template-columns: 232px 1fr; }
+@media (max-width: 760px) { .result-hero.with-gauge { grid-template-columns: 1fr; } }
+.gauge-cell { padding: 22px; display: grid; place-items: center; gap: 10px; text-align: center;
+  background: linear-gradient(150deg, var(--navy-900), var(--navy-700)); color: var(--on-dark); }
+.gauge { position: relative; width: 136px; height: 136px; }
+.gauge svg { transform: rotate(-90deg); display: block; }
+.gauge .track { stroke: rgba(233,241,248,.14); }
+.gauge .fill { stroke: url(#gaugeGrad); stroke-linecap: round; transition: stroke-dashoffset 1.1s cubic-bezier(.2,.7,.3,1); }
+.gauge .readout { position: absolute; inset: 0; display: grid; place-content: center; }
+.gauge .readout b { font: 650 2.2rem/1 var(--mono); color: #fff; }
+.gauge .readout span { font: 500 .68rem/1 var(--sans); color: var(--on-dark-2); letter-spacing: .09em; text-transform: uppercase; }
+.gauge-cell .who { font-weight: 600; font-size: .9rem; color: #fff; }
+.gauge-cell .what { font-size: .72rem; color: var(--on-dark-2); text-transform: uppercase; letter-spacing: .1em; font-weight: 650; }
+/* The 1px gaps over a border-coloured backdrop rule the cells off in both
+   directions, however many of them wrap onto a second row. */
+.stat-cells { display: flex; flex-wrap: wrap; gap: 1px; background: var(--border); }
+.stat-cells > div { flex: 1 1 190px; padding: 17px 20px; background: var(--surface); }
+.stat-cells .k { font-size: .66rem; text-transform: uppercase; letter-spacing: .09em; color: var(--text-3); font-weight: 680; }
+.stat-cells .v { font: 650 1.42rem/1.2 var(--mono); margin-top: 4px; }
+.stat-cells .v small { font-family: var(--sans); font-size: .7rem; font-weight: 500; color: var(--text-3); margin-left: 5px; }
+.stat-cells .d { font-size: .79rem; color: var(--text-2); margin-top: 3px; }
 
-/* The comparison chart: every molecule on one 0-10 axis */
-.cmp-axis { position: relative; height: 15px; margin-bottom: 4px; }
+/* ── Comparison chart ── */
+.cmp-axis { position: relative; height: 16px; margin-bottom: 6px; }
 .cmp-axis i { position: absolute; top: 0; font: 500 .68rem var(--mono); color: var(--text-3); font-style: normal; white-space: nowrap; }
 .cmp-axis i.mid { transform: translateX(-50%); }
 .cmp-axis i.end { transform: translateX(-100%); }
 .cmp-rows { display: grid; gap: 3px; }
-.cmp-row { display: grid; grid-template-columns: minmax(96px, 168px) 1fr 40px; gap: 10px; align-items: center; padding: 2px 0; border-radius: 5px; }
+.cmp-row { display: grid; grid-template-columns: minmax(100px, 186px) 1fr 42px; gap: 12px; align-items: center; padding: 3px 0; border-radius: 6px; }
 .cmp-row:hover { background: var(--surface-2); }
-.cmp-name { font-size: .79rem; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmp-name { font-size: .8rem; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cmp-row.candidate .cmp-name { color: var(--text); font-weight: 600; }
-.cmp-track { position: relative; height: 16px; background: var(--surface-3); border-radius: 4px; overflow: hidden; }
+.cmp-track { position: relative; height: 17px; background: var(--surface-3); border-radius: 4px; overflow: hidden; }
 .cmp-track::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--border-strong); }
-.cmp-bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--ref); min-width: 2px; }
-.cmp-row.candidate .cmp-bar { background: var(--accent); }
-.cmp-val { font-size: .8rem; font-weight: 600; text-align: right; color: var(--text-2); }
+.cmp-bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--ref); min-width: 2px; width: 0;
+  transition: width .9s cubic-bezier(.2,.7,.3,1); transition-delay: calc(var(--i, 0) * 45ms); }
+.cmp-row.candidate .cmp-bar { background: linear-gradient(90deg, var(--accent), var(--accent-bright)); }
+.cmp-val { font-size: .81rem; font-weight: 650; text-align: right; color: var(--text-2); font-family: var(--mono); }
 .cmp-row.candidate .cmp-val { color: var(--accent); }
-.cmp-key { display: flex; gap: 14px; flex-wrap: wrap; font-size: .76rem; color: var(--text-3); margin-top: 11px; }
-@media (max-width: 560px) { .cmp-row { grid-template-columns: 84px 1fr 34px; gap: 7px; } .cmp-axis i.mid { font-size: 0; } }
+.cmp-key { display: flex; gap: 16px; flex-wrap: wrap; font-size: .77rem; color: var(--text-3); margin-top: 13px; }
+@media (max-width: 560px) { .cmp-row { grid-template-columns: 88px 1fr 34px; gap: 8px; } .cmp-axis i.mid { font-size: 0; } }
 
-/* Tables */
-.seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 999px; overflow: hidden; }
-.seg button { border: 0; border-radius: 0; background: var(--surface); color: var(--text-2); font-size: 12.5px; padding: 6px 13px; }
+/* ── Tables ── */
+.seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 999px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; border-radius: 0; background: transparent; color: var(--text-2); font-size: 12.5px; padding: 7px 14px; }
 .seg button + button { border-left: 1px solid var(--border); }
 .seg button.on { background: var(--accent); color: var(--accent-ink); }
 .table-scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: .86rem; }
-thead th { text-align: left; padding: 9px 12px; white-space: nowrap; font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); font-weight: 650; border-bottom: 1px solid var(--border-strong); }
+thead th { text-align: left; padding: 10px 13px; white-space: nowrap; font-size: .66rem; text-transform: uppercase; letter-spacing: .08em;
+  color: var(--text-3); font-weight: 680; border-bottom: 1px solid var(--border-strong); background: var(--surface); }
 thead th.r, td.r { text-align: right; }
 thead th[data-sort] { cursor: pointer; user-select: none; }
 thead th[data-sort]:hover { color: var(--accent); }
 thead th[data-sort]::after { content: "\2195"; opacity: .35; margin-left: 5px; }
 thead th[data-sort].asc::after { content: "\2191"; opacity: 1; color: var(--accent); }
 thead th[data-sort].desc::after { content: "\2193"; opacity: 1; color: var(--accent); }
-tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tbody td { padding: 11px 13px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tbody tr { transition: background-color .16s; }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr.reference td { background: var(--ref-soft); }
 tbody tr:hover td { background: var(--surface-2); }
-tbody tr.best td { background: var(--accent-soft); }
-.mol { width: 100px; height: 52px; display: block; }
-.mol-fallback { font-family: var(--mono); font-size: 10px; color: var(--text-3); word-break: break-all; max-width: 112px; display: block; }
+tbody tr.best td { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+/* RDKit draws the skeleton in currentColor, so the cell's own colour themes it. */
+.mol { width: 152px; height: 86px; display: block; color: var(--text-2); }
+.mol svg { display: block; width: 152px; height: 86px; }
+tr:hover .mol, tr.best .mol { color: var(--text); }
+.mol-fallback { font-family: var(--mono); font-size: 10px; color: var(--text-3); word-break: break-all; max-width: 118px; display: block; }
 .cand-name { font-weight: 600; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-.cand-sub { color: var(--text-3); font-size: .75rem; margin-top: 2px; }
+.cand-sub { color: var(--text-3); font-size: .75rem; margin-top: 3px; }
 .cand-sub a { color: var(--text-3); }
-.tag { font: 650 9.5px/1.9 var(--sans); text-transform: uppercase; letter-spacing: .05em; padding: 0 6px; border-radius: 3px; }
+.cand-sub a:hover { color: var(--accent); }
+.tag { font: 680 9.5px/1.9 var(--sans); text-transform: uppercase; letter-spacing: .06em; padding: 0 6px; border-radius: 3px; }
 .tag-you { background: var(--accent); color: var(--accent-ink); }
 .tag-ref { background: var(--surface-3); color: var(--text-2); border: 1px solid var(--border); }
 .score-cell { white-space: nowrap; }
-.score-v { font: 650 1.36rem/1 var(--mono); color: var(--accent); }
-.score-v small { font-family: var(--sans); font-size: .68rem; font-weight: 600; color: var(--text-3); }
+.score-v { font: 650 1.4rem/1 var(--mono); color: var(--accent); }
+.score-v small { font-family: var(--sans); font-size: .66rem; font-weight: 650; color: var(--text-3); }
 tr.reference .score-v { color: var(--text-2); }
-.tbar { height: 5px; border-radius: 3px; background: var(--surface-3); margin-top: 5px; overflow: hidden; max-width: 118px; }
-.tbar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.tbar { height: 5px; border-radius: 3px; background: var(--surface-3); margin-top: 6px; overflow: hidden; max-width: 120px; }
+.tbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-bright)); border-radius: 3px; width: 0;
+  transition: width .9s cubic-bezier(.2,.7,.3,1); transition-delay: calc(var(--i, 0) * 40ms); }
 tr.reference .tbar i { background: var(--ref); }
-.score-why { font-size: .71rem; color: var(--text-3); margin-top: 4px; white-space: normal; max-width: 150px; }
+.score-why { font-size: .71rem; color: var(--text-3); margin-top: 5px; white-space: normal; max-width: 158px; }
 .withheld { color: var(--text-3); font-size: .8rem; font-style: italic; }
 .lip { display: flex; gap: 3px; flex-wrap: wrap; }
-.lip i { font-style: normal; font: 600 10px/1.7 var(--mono); padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); }
+.lip i { font-style: normal; font: 600 10px/1.75 var(--mono); padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); }
 .lip i.fail { background: var(--warn-soft); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 28%, transparent); }
-.lip-verdict { font-size: .72rem; margin-top: 4px; color: var(--text-3); }
+.lip-verdict { font-size: .72rem; margin-top: 5px; color: var(--text-3); }
 .lip-verdict b { color: var(--ok); }
 .lip-verdict b.bad { color: var(--warn); }
 
-/* Explainers */
-.drawers { display: grid; gap: 10px; margin-top: 18px; }
-details.explain { border: 1px solid var(--border); border-radius: var(--r-panel); background: var(--surface); }
-details.explain > summary { cursor: pointer; padding: 12px 16px; font-size: .86rem; font-weight: 600; }
+/* ── Explainers ── */
+.drawers { display: grid; gap: 11px; margin-top: 22px; }
+details.explain { border: 1px solid var(--border); border-radius: var(--r-panel); background: var(--surface); box-shadow: var(--shadow-sm); }
+details.explain > summary { cursor: pointer; padding: 14px 18px; font-size: .88rem; font-weight: 620; list-style: none; display: flex; align-items: center; gap: 10px; }
+details.explain > summary::-webkit-details-marker { display: none; }
+details.explain > summary::before { content: "+"; font: 650 15px/1 var(--mono); color: var(--accent); width: 18px; height: 18px; flex: none;
+  display: grid; place-items: center; border: 1px solid var(--accent-line); border-radius: 5px; background: var(--accent-soft); transition: transform .22s; }
+details.explain[open] > summary::before { content: "\2212"; transform: rotate(180deg); }
 details.explain[open] > summary { border-bottom: 1px solid var(--border); }
-.explain-body { padding: 14px 16px; display: grid; gap: 11px; font-size: .85rem; color: var(--text-2); }
+.explain-body { padding: 16px 18px; display: grid; gap: 12px; font-size: .86rem; color: var(--text-2); animation: fade .3s both; }
 .explain-body b { color: var(--text); }
-.scale-bar { display: flex; height: 7px; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+.scale-bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
 .scale-bar span { flex: 1; }
-.scale-ticks { display: flex; justify-content: space-between; font: 500 .69rem var(--mono); color: var(--text-3); margin-top: 4px; }
-.iso-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 8px; }
-.iso { border: 1px solid var(--border); border-radius: var(--r-tile); padding: 8px 11px; background: var(--surface-2); }
+.scale-ticks { display: flex; justify-content: space-between; font: 500 .69rem var(--mono); color: var(--text-3); margin-top: 5px; }
+.iso-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(224px, 1fr)); gap: 9px; }
+.iso { border: 1px solid var(--border); border-radius: var(--r-tile); padding: 10px 12px; background: var(--surface-2); transition: border-color .18s, transform .18s; }
+.iso:hover { border-color: var(--accent-line); transform: translateY(-2px); }
 .iso .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.iso b { font-size: .83rem; }
-.iso small { color: var(--text-3); font-size: .72rem; display: block; margin-top: 2px; line-height: 1.45; }
+.iso b { font-size: .85rem; }
+.iso small { color: var(--text-3); font-size: .73rem; display: block; margin-top: 3px; line-height: 1.5; }
 
-/* Dock dialog */
-dialog { border: 1px solid var(--border); border-radius: var(--r-panel); padding: 0; background: var(--surface); color: var(--text); width: min(920px, calc(100vw - 28px)); max-height: calc(100vh - 44px); box-shadow: 0 24px 64px -24px rgba(0,0,0,.5); }
-dialog::backdrop { background: rgba(16,18,24,.6); }
-.dialog-head { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--border); }
-.dialog-head h2 { flex: 1; }
-.dialog-body { padding: 16px; overflow-y: auto; max-height: calc(100vh - 140px); }
-#poseViewer { width: 100%; height: 300px; border: 1px solid var(--border); border-radius: var(--r-tile); background: var(--surface-2); position: relative; }
+/* ── Dock dialog ── */
+dialog { border: 1px solid var(--border); border-radius: var(--r-panel); padding: 0; background: var(--surface); color: var(--text);
+  width: min(960px, calc(100vw - 28px)); max-height: calc(100vh - 44px); box-shadow: var(--shadow-lg); }
+dialog[open] { animation: rise .28s cubic-bezier(.2,.7,.3,1) both; }
+dialog::backdrop { background: rgba(5,25,43,.66); backdrop-filter: blur(3px); }
+.dialog-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.dialog-head h2 { flex: 1; font-size: .98rem; }
+.dialog-body { padding: 18px; overflow-y: auto; max-height: calc(100vh - 142px); }
+#poseViewer { width: 100%; height: 320px; border-radius: var(--r-tile); background: var(--viewer-bg); border: 1px solid var(--navy-700); position: relative; }
+.dialog-body thead th { top: 0; }
 
-.spinner { width: 13px; height: 13px; border-radius: 50%; border: 2px solid color-mix(in srgb, currentColor 30%, transparent); border-top-color: currentColor; display: inline-block; vertical-align: -2px; animation: spin .7s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-.overlay { position: fixed; inset: 0; z-index: 50; display: none; place-items: center; background: color-mix(in srgb, var(--bg) 82%, transparent); }
-.overlay.on { display: grid; }
-.overlay .box { display: flex; align-items: center; gap: 11px; font-weight: 600; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-panel); padding: 14px 20px; box-shadow: var(--shadow); }
-@media (prefers-reduced-motion: reduce) { * { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
+.spinner { width: 13px; height: 13px; border-radius: 50%; border: 2px solid color-mix(in srgb, currentColor 28%, transparent); border-top-color: currentColor;
+  display: inline-block; vertical-align: -2px; animation: spin .7s linear infinite; }
+.overlay { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(2px); }
+.overlay.on { display: grid; animation: fade .2s both; }
+.overlay .box { display: flex; align-items: center; gap: 12px; font-weight: 600; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-panel); padding: 15px 22px; box-shadow: var(--shadow-lg); }
+.skeleton { background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 37%, var(--surface-2) 63%); background-size: 840px 100%;
+  animation: shimmer 1.3s linear infinite; border-radius: var(--r-tile); }
+
+footer.foot { border-top: 1px solid var(--border); background: var(--surface); padding: 22px 0; color: var(--text-3); font-size: .8rem; }
+footer.foot .wrap { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+footer.foot b { color: var(--text-2); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
 </style>
+<script>
+/* Applied before the first paint, so a chosen theme never flashes the other one. */
+(function () {
+  try {
+    var saved = localStorage.getItem("ca-theme");
+    if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+  } catch (e) { /* storage blocked: the system preference still applies */ }
+})();
+</script>
 </head>
 <body>
 
@@ -295,10 +475,31 @@ dialog::backdrop { background: rgba(16,18,24,.6); }
     <span class="mark" aria-hidden="true">CA</span>
     <div>
       <h1>CA-Predictor</h1>
-      <p>Score molecules against any human carbonic anhydrase structure.</p>
+      <p class="tagline">Isoform-aware virtual screening against human carbonic anhydrases</p>
     </div>
+    <nav class="sources" aria-label="Data sources">
+      <span class="lbl">Built on</span>
+      <a href="https://www.rcsb.org/" rel="noopener">RCSB PDB</a>
+      <a href="https://www.ebi.ac.uk/chembl/" rel="noopener">ChEMBL</a>
+      <a href="https://www.uniprot.org/" rel="noopener">UniProt</a>
+      <a href="https://autodock.scripps.edu/" rel="noopener">AutoDock</a>
+    </nav>
+    <button type="button" id="themeToggle" class="theme-toggle" aria-pressed="false"
+            title="Switch between the light and dark palette">
+      <span aria-hidden="true" id="themeIcon">&#9681;</span><span id="themeLabel">Light</span>
+    </button>
   </div>
 </header>
+
+<div class="rail">
+  <div class="wrap rail-inner">
+    <a href="#step1" class="{{ 'done' if view else 'current' }}"><span class="dot">1</span>Target</a>
+    <a href="#step2" class="{{ 'done' if result else ('current' if view else 'todo') }}"><span class="dot">2</span>Molecules</a>
+    <a href="#step3" class="{{ 'current' if result else 'todo' }}"><span class="dot">3</span>Results</a>
+    <span class="spacer"></span>
+    {% if view %}<span class="target-chip">{{ view.structure.pdb_id }} &middot; {{ view.isoform.label }}</span>{% endif %}
+  </div>
+</div>
 
 <main class="wrap">
 
@@ -306,195 +507,228 @@ dialog::backdrop { background: rgba(16,18,24,.6); }
   <div class="message message-error" role="alert"><strong>Cannot do that.</strong> {{ error }}</div>
   {% endif %}
 
+  {% if not view %}
+  {% set scored_isoforms = isoforms | selectattr('is_scored') | list %}
+  <section class="hero rise">
+    <div class="hero-body">
+      <h2>Which molecules bind <em>this</em> carbonic anhydrase?</h2>
+      <p>Give it any human carbonic anhydrase structure from the PDB. It resolves the isoform, shows
+        you the catalytic zinc site docking would target, and scores your molecules against that
+        isoform &mdash; alongside the inhibitors already known to act on it, through the same model.</p>
+    </div>
+    <div class="hero-stats">
+      <div><div class="k">Measurements trained on</div><div class="v">{{ '{:,}'.format(family_measurements) }}<small>from ChEMBL, split by molecule</small></div></div>
+      <div><div class="k">Isoforms scored</div><div class="v">{{ scored_isoforms|length }} of {{ isoforms|length }}<small>the rest are withheld, not guessed</small></div></div>
+      <div><div class="k">Docking</div><div class="v word">AutoDock4Zn<small>zinc-aware scoring function</small></div></div>
+      <div><div class="k">Receptor</div><div class="v word">Prepared on demand<small>any human CA entry in the PDB</small></div></div>
+    </div>
+  </section>
+  {% endif %}
+
   <!-- ─────────── STEP 1: the target ─────────── -->
-  <section class="step {{ 'done' if view else 'active' }}">
-    <div class="step-rail"><span class="step-no">1</span><span class="step-line"></span></div>
-    <div>
-      <div class="step-head">
-        <h2>Pick the target</h2>
-        <span class="hint">Type the PDB ID of a human carbonic anhydrase. Which isoform it turns out to be
-          decides every number further down, so it comes first.</span>
-      </div>
+  <section class="step {{ 'done' if view else 'active' }}" id="step1">
+    <div class="step-head">
+      <span class="step-badge">Step 1</span>
+      <h2>Pick the target</h2>
+      <span class="hint">Type the PDB ID of a human carbonic anhydrase. Which isoform it turns out to be
+        decides every number further down, so it comes first.</span>
+    </div>
 
-      <div class="panel">
-        <div class="panel-body">
-          <form action="/structure" method="POST" class="row" onsubmit="showOverlay('Loading structure')">
-            <div class="field" style="max-width:240px">
-              <label for="target_pdb">PDB ID</label>
-              <input type="text" id="target_pdb" name="target_pdb" maxlength="4" required
-                     autocomplete="off" spellcheck="false" placeholder="e.g. 3HS4"
-                     value="{{ target_pdb }}">
-            </div>
-            <button type="submit" class="btn-primary">Load structure</button>
+    <div class="panel rise">
+      <div class="panel-body">
+        <form action="/structure" method="POST" class="row" onsubmit="showOverlay('Resolving structure')">
+          <div class="field" style="max-width:260px">
+            <label for="target_pdb">PDB ID</label>
+            <input type="text" id="target_pdb" name="target_pdb" maxlength="4" required
+                   autocomplete="off" spellcheck="false" placeholder="3HS4"
+                   value="{{ target_pdb }}">
+          </div>
+          <button type="submit" class="btn-primary">Load structure</button>
+        </form>
+        <div class="suggest-grid">
+          {% for pdb, iso, why in suggested %}
+          <form action="/structure" method="POST" onsubmit="showOverlay('Resolving structure')">
+            <input type="hidden" name="target_pdb" value="{{ pdb }}">
+            <button type="submit" class="suggest-card rise" style="--i:{{ loop.index }}">
+              <b>{{ pdb }}</b><u>{{ iso }}</u><em>{{ why }}</em>
+            </button>
           </form>
-          <div class="suggest">
-            <span class="help">Try:</span>
-            {% for pdb, iso, why in suggested %}
-            <form action="/structure" method="POST" onsubmit="showOverlay('Loading structure')">
-              <input type="hidden" name="target_pdb" value="{{ pdb }}">
-              <button type="submit">{{ pdb }}<span>{{ iso }}, {{ why }}</span></button>
-            </form>
-            {% endfor %}
-          </div>
+          {% endfor %}
         </div>
+      </div>
 
-        {% if view %}
-        {% set s = view.structure %}
-        {% set iso = view.isoform %}
-        <div class="panel-body panel-split">
-          <div class="structure-top">
+      {% if view %}
+      {% set s = view.structure %}
+      {% set iso = view.isoform %}
+      <div class="panel-body panel-split">
+        <div class="structure-top">
+          <div class="struct-figure" data-pdb="{{ s.pdb_id }}">
             <img class="struct-img" src="{{ s.image_url }}" alt="Deposited structure of {{ s.pdb_id }}" loading="lazy"
-                 onerror="this.style.display='none'">
-            <div>
-              <div class="struct-id">
-                <span class="pdb">{{ s.pdb_id }}</span>
-                <span class="chip chip-accent chip-lg">{{ iso.label }}</span>
-                {% if view.scored %}
-                  <span class="chip chip-ok">potency scored &middot; R&sup2; {{ '%.2f'|format(iso.test_r2) }}</span>
-                {% else %}
-                  <span class="chip chip-warn">potency withheld</span>
-                {% endif %}
-                {% for l in s.ligands %}<span class="chip chip-plain">{{ l.comp_id }} bound</span>{% endfor %}
-              </div>
-              <p class="struct-title">{{ s.title }}</p>
-              <dl class="facts">
-                <div class="fact"><dt>Resolution</dt><dd>{% if s.resolution %}{{ s.resolution }} &#8491;{% else %}n/a{% endif %}</dd></div>
-                <div class="fact"><dt>Method</dt><dd>{{ (s.method or 'n/a')|title }}</dd></div>
-                <div class="fact"><dt>Gene</dt><dd>{{ iso.gene }}</dd></div>
-                <div class="fact"><dt>UniProt</dt><dd><a href="https://www.uniprot.org/uniprotkb/{{ iso.accession }}" rel="noopener">{{ iso.accession }}</a></dd></div>
-                <div class="fact"><dt>Entry</dt><dd><a href="{{ s.rcsb_url }}" rel="noopener">RCSB</a></dd></div>
-              </dl>
+                 onerror="this.remove()">
+          </div>
+          <div>
+            <div class="struct-id">
+              <span class="pdb">{{ s.pdb_id }}</span>
+              <span class="chip chip-accent chip-lg">{{ iso.label }}</span>
+              {% if view.scored %}
+                <span class="chip chip-ok">potency scored &middot; R&sup2; {{ '%.2f'|format(iso.test_r2) }}</span>
+              {% else %}
+                <span class="chip chip-warn">potency withheld</span>
+              {% endif %}
+              {% for l in s.ligands %}<span class="chip chip-plain">{{ l.comp_id }} bound</span>{% endfor %}
             </div>
+            <p class="struct-title">{{ s.title }}</p>
+            <dl class="facts">
+              <div class="fact"><dt>Resolution</dt><dd>{% if s.resolution %}{{ s.resolution }} &#8491;{% else %}n/a{% endif %}</dd></div>
+              <div class="fact"><dt>Method</dt><dd>{{ (s.method or 'n/a')|title }}</dd></div>
+              <div class="fact"><dt>Deposited</dt><dd>{{ s.deposited[:10] if s.deposited else 'n/a' }}</dd></div>
+              <div class="fact"><dt>Gene</dt><dd>{{ iso.gene }}</dd></div>
+              <div class="fact"><dt>UniProt</dt><dd><a href="https://www.uniprot.org/uniprotkb/{{ iso.accession }}" rel="noopener">{{ iso.accession }}</a></dd></div>
+              <div class="fact"><dt>Entry</dt><dd><a href="{{ s.rcsb_url }}" rel="noopener">RCSB</a></dd></div>
+            </dl>
           </div>
         </div>
+      </div>
 
-        <div class="panel-body panel-split">
-          <h3 style="margin-bottom:9px">Why this target is worth inhibiting</h3>
-          <div class="claim">
-            <span class="claim-label">What inhibiting {{ iso.label }} is for</span>
-            <span class="claim-body">{{ iso.therapeutic }} <b class="muted">{{ iso.role|capitalize }}.</b></span>
-          </div>
-          {% if view.drugs %}
-          <div class="claim">
-            <span class="claim-label">Drugs ChEMBL records as acting on it</span>
-            <span class="claim-body">
-              <span class="drug-list">
-                {% for d in view.drugs %}
-                <a class="chip chip-plain" href="https://www.ebi.ac.uk/chembl/compound_report_card/{{ d.chembl_id }}/" rel="noopener" title="{{ d.provenance }}">{{ d.name }}</a>
-                {% endfor %}
-              </span>
-            </span>
-          </div>
-          {% endif %}
-          {% if view.diseases %}
-          <div class="claim">
-            <span class="claim-label">Disease UniProt annotates for {{ iso.gene }}</span>
-            <span class="claim-body">
-              {% for d in view.diseases[:2] %}
-              <span class="clamp" title="{{ d.description }}"><b>{{ d.name }}{% if d.acronym %} ({{ d.acronym }}){% endif %}.</b> {{ d.description }}</span>
+      <div class="panel-body panel-split">
+        <h3 style="margin-bottom:11px">Why this target is worth inhibiting</h3>
+        <div class="claim">
+          <span class="claim-label">What inhibiting {{ iso.label }} is for</span>
+          <span class="claim-body">{{ iso.therapeutic }} <b class="muted">{{ iso.role|capitalize }}.</b></span>
+        </div>
+        {% if view.drugs %}
+        <div class="claim">
+          <span class="claim-label">Drugs ChEMBL records as acting on it</span>
+          <span class="claim-body">
+            <span class="drug-list">
+              {% for d in view.drugs %}
+              <a class="chip chip-plain" href="https://www.ebi.ac.uk/chembl/compound_report_card/{{ d.chembl_id }}/" rel="noopener" title="{{ d.provenance }}">{{ d.name }}</a>
               {% endfor %}
-              <em class="small">What variants in the gene cause &mdash; not a claim that inhibiting the enzyme treats it.</em>
             </span>
-          </div>
-          {% endif %}
-        </div>
-
-        {% if view.site %}
-        {% set site = view.site %}
-        <div class="panel-body panel-split">
-          <h3 style="margin-bottom:9px">Where docking will happen</h3>
-          <div class="site-grid">
-            <div>
-              <div id="viewer3d" role="img" aria-label="Interactive 3D structure of {{ s.pdb_id }} with the docking site highlighted"></div>
-              <div class="viewer-controls">
-                <button type="button" class="btn-ghost on" id="btnSite">Zoom to site</button>
-                <button type="button" class="btn-ghost" id="btnWhole">Whole protein</button>
-                <button type="button" class="btn-ghost on" id="btnBox">Search box</button>
-                <button type="button" class="btn-ghost" id="btnSpin">Spin</button>
-              </div>
-              <div class="viewer-legend">
-                <span><span class="swatch" style="background:#98a0b4"></span>protein</span>
-                <span><span class="swatch" style="background:#c77c12"></span>catalytic zinc</span>
-                <span><span class="swatch" style="background:#5b51e8"></span>zinc-binding histidines</span>
-                <span><span class="swatch" style="background:#c0558a"></span>pocket lining</span>
-                <span><span class="swatch" style="background:#d94f4f"></span>search box</span>
-              </div>
-            </div>
-            <div>
-              <p class="kv">
-                chain <b>{{ site.chain }}</b>{% if site.zinc_count > 1 %} (of {{ site.zinc_count }} zinc sites){% endif %}<br>
-                box {{ site.box_size[0]|int }} &times; {{ site.box_size[1]|int }} &times; {{ site.box_size[2]|int }} &#8491;, centred on the zinc
-              </p>
-              <div style="margin-top:12px">
-                <span class="claim-label">Zinc held by</span>
-                <div class="residues">
-                  {% for r in site.coordinating_residues %}
-                  <span class="res coord">{{ r.name }}{{ r.number }} {{ r.atom }} {{ r.distance }}&#8491;</span>
-                  {% endfor %}
-                </div>
-              </div>
-              <div style="margin-top:12px">
-                <span class="claim-label">Pocket lining</span>
-                <p class="small muted" style="margin-top:3px">
-                  {{ site.pocket_residues|length }} residues within 8 &#8491; of the zinc.
-                  <button type="button" class="btn-link" id="btnPocket" aria-expanded="false">show</button>
-                </p>
-                <div class="residues" id="pocketList" hidden>
-                  {% for r in site.pocket_residues %}<span class="res">{{ r.name }}{{ r.number }}</span>{% endfor %}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        {% elif view.site_error %}
-        <div class="panel-body panel-split">
-          <div class="message message-warn" style="margin:0"><strong>No dockable site.</strong> {{ view.site_error }}</div>
+          </span>
         </div>
         {% endif %}
+        {% if view.diseases %}
+        <div class="claim">
+          <span class="claim-label">Disease UniProt annotates for {{ iso.gene }}</span>
+          <span class="claim-body">
+            {% for d in view.diseases[:2] %}
+            <span class="clamp" title="{{ d.description }}"><b>{{ d.name }}{% if d.acronym %} ({{ d.acronym }}){% endif %}.</b> {{ d.description }}</span>
+            {% endfor %}
+            <em class="small">What variants in the gene cause &mdash; not a claim that inhibiting the enzyme treats it.</em>
+          </span>
+        </div>
         {% endif %}
       </div>
+
+      {% if view.site %}
+      {% set site = view.site %}
+      <div class="panel-body panel-split">
+        <h3 style="margin-bottom:11px">Where docking will happen</h3>
+        <div class="site-grid">
+          <div>
+            <div class="viewer-frame">
+              <div id="viewer3d" role="img" aria-label="Interactive 3D structure of {{ s.pdb_id }} with the docking site highlighted"></div>
+              <span class="viewer-tag">{{ s.pdb_id }} &middot; chain {{ site.chain }}</span>
+              <div class="viewer-toolbar">
+                <button type="button" class="on" id="btnSite">Zoom to site</button>
+                <button type="button" id="btnWhole">Whole protein</button>
+                <button type="button" class="on" id="btnBox">Search box</button>
+                <button type="button" id="btnSpin">Spin</button>
+              </div>
+            </div>
+            <div class="viewer-legend">
+              <span><span class="swatch" style="background:#7f93ab"></span>protein</span>
+              <span><span class="swatch" style="background:#d79214"></span>catalytic zinc</span>
+              <span><span class="swatch" style="background:#2dc3c3"></span>zinc-binding histidines</span>
+              <span><span class="swatch" style="background:#c1689c"></span>pocket lining</span>
+              <span><span class="swatch" style="background:#e05a3f"></span>search box</span>
+            </div>
+          </div>
+          <div>
+            <p class="kv">
+              chain <b>{{ site.chain }}</b>{% if site.zinc_count > 1 %} (of {{ site.zinc_count }} zinc sites){% endif %}<br>
+              box {{ site.box_size[0]|int }} &times; {{ site.box_size[1]|int }} &times; {{ site.box_size[2]|int }} &#8491;, centred on the zinc
+            </p>
+            <div style="margin-top:14px">
+              <span class="claim-label">Zinc held by</span>
+              <div class="residues">
+                {% for r in site.coordinating_residues %}
+                <span class="res coord">{{ r.name }}{{ r.number }} {{ r.atom }} {{ r.distance }}&#8491;</span>
+                {% endfor %}
+              </div>
+            </div>
+            <div style="margin-top:14px">
+              <span class="claim-label">Pocket lining</span>
+              <p class="small muted" style="margin-top:4px">
+                {{ site.pocket_residues|length }} residues within 8 &#8491; of the zinc.
+                <button type="button" class="btn-link" id="btnPocket" aria-expanded="false">show</button>
+              </p>
+              <div class="residues" id="pocketList" hidden>
+                {% for r in site.pocket_residues %}<span class="res">{{ r.name }}{{ r.number }}</span>{% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% elif view.site_error %}
+      <div class="panel-body panel-split">
+        <div class="message message-warn" style="margin:0"><strong>No dockable site.</strong> {{ view.site_error }}</div>
+      </div>
+      {% endif %}
+      {% endif %}
     </div>
   </section>
 
   <!-- ─────────── STEP 2: the molecules ─────────── -->
-  <section class="step {{ 'active' if view and not result else ('done' if result else 'locked') }}">
-    <div class="step-rail"><span class="step-no">2</span>{% if result %}<span class="step-line"></span>{% endif %}</div>
-    <div>
-      <div class="step-head">
-        <h2>Score your molecules{% if view %} against {{ view.isoform.label }}{% endif %}</h2>
-        <span class="hint">
-          {%- if view -%}
-          Paste the molecules you want tested, as SMILES. Each one goes through the trained
-          ensemble together with {{ view.isoform.label }}&rsquo;s own protein descriptors and comes back with a
-          potency score out of 10, a drug-likeness verdict, and the option to dock it into the
-          site above. The known {{ view.isoform.label }} inhibitors are scored alongside them, so you can see
-          where yours land.
-          {%- else -%}
-          This is where you paste the molecules to be tested. The prediction depends on the
-          isoform, so load a structure first.
-          {%- endif -%}
-        </span>
-      </div>
-      <div class="panel">
-        <div class="panel-body">
-          {% if view %}
-          <form action="/predict" method="POST" onsubmit="showOverlay('Scoring molecules')">
-            <input type="hidden" name="target_pdb" value="{{ view.structure.pdb_id }}">
-            <div class="field">
-              <label for="smiles_input">Molecules, as SMILES &mdash; one per line</label>
-              <textarea id="smiles_input" name="smiles_input" spellcheck="false"
-                        placeholder="CC(=O)Nc1nnc(s1)S(=O)(=O)N&#10;my compound, CCOc1ccc2nc(S(N)(=O)=O)sc2c1">{{ smiles_input }}</textarea>
-              <span class="help">Put a name and a comma in front of a line to label it.</span>
+  <section class="step {{ 'active' if view and not result else ('done' if result else 'locked') }}" id="step2">
+    <div class="step-head">
+      <span class="step-badge">Step 2</span>
+      <h2>Score your molecules{% if view %} against {{ view.isoform.label }}{% endif %}</h2>
+      <span class="hint">
+        {%- if view -%}
+        Paste the molecules you want tested, as SMILES. Each one goes through the trained
+        ensemble together with {{ view.isoform.label }}&rsquo;s own protein descriptors and comes back with a
+        potency score out of 10, a drug-likeness verdict, and the option to dock it into the
+        site above. The known {{ view.isoform.label }} inhibitors are scored alongside them, so you can see
+        where yours land.
+        {%- else -%}
+        This is where you paste the molecules to be tested. The prediction depends on the
+        isoform, so load a structure first.
+        {%- endif -%}
+      </span>
+    </div>
+    <div class="panel rise">
+      <div class="panel-body">
+        {% if view %}
+        <form action="/predict" method="POST" onsubmit="showOverlay('Scoring molecules against {{ view.isoform.label }}')">
+          <input type="hidden" name="target_pdb" value="{{ view.structure.pdb_id }}">
+          <div class="field">
+            <label for="smiles_input">Molecules, as SMILES &mdash; one per line</label>
+            <textarea id="smiles_input" name="smiles_input" spellcheck="false"
+                      placeholder="CC(=O)Nc1nnc(s1)S(=O)(=O)N&#10;my compound, CCOc1ccc2nc(S(N)(=O)=O)sc2c1">{{ smiles_input }}</textarea>
+            <span class="help">Put a name and a comma in front of a line to label it. <b id="lineCount"></b></span>
+          </div>
+          {% if example_candidates %}
+          <div style="margin-top:13px">
+            <span class="claim-label">Add a known molecule</span>
+            <div class="residues" style="margin-top:6px">
+              {% for name, smi in example_candidates %}
+              <button type="button" class="res add-example" data-name="{{ name }}" data-smiles="{{ smi }}"
+                      style="cursor:pointer">+ {{ name }}</button>
+              {% endfor %}
             </div>
-            <div class="row" style="margin-top:12px">
-              <button type="submit" class="btn-primary">Score against {{ view.isoform.label }}</button>
-              <button type="button" class="btn-ghost" id="btnExamples">Reload examples</button>
-            </div>
-          </form>
-          {% else %}
-          <p class="muted small">Nothing to score yet.</p>
+          </div>
           {% endif %}
-        </div>
+          <div class="row" style="margin-top:16px">
+            <button type="submit" class="btn-primary">Score against {{ view.isoform.label }}</button>
+            <button type="button" class="btn-ghost" id="btnExamples">Reload examples</button>
+            <button type="button" class="btn-ghost" id="btnClear">Clear</button>
+          </div>
+        </form>
+        {% else %}
+        <p class="muted small">Nothing to score yet &mdash; load a structure in step 1 first.</p>
+        {% endif %}
       </div>
     </div>
   </section>
@@ -506,149 +740,175 @@ dialog::backdrop { background: rgba(16,18,24,.6); }
   {% set scored_rows = result.novels | selectattr('score') | list %}
   {% set all_rows = (result.novels + result.refs) | sort(attribute='Predicted_pIC50', reverse=true) %}
   {% set chart_rows = all_rows | selectattr('score') | list %}
-  <section class="step active">
-    <div class="step-rail"><span class="step-no">3</span></div>
-    <div>
-      <div class="step-head">
-        <h2>Results</h2>
-        <span class="hint">Your molecules and the known {{ iso.label }} inhibitors, put through the same
-          model so the two can be read off against each other.</span>
-      </div>
+  <section class="step active" id="step3">
+    <div class="step-head">
+      <span class="step-badge">Step 3</span>
+      <h2>Results</h2>
+      <span class="hint">Your molecules and the known {{ iso.label }} inhibitors, put through the same
+        model so the two can be read off against each other.</span>
+    </div>
 
-      <div class="summary">
-        {% if scored_rows %}
-        <div class="summary-cell hero">
-          <div class="k">Best of yours</div>
-          <div class="v">{{ '%.1f'|format(scored_rows[0].score) }}<small>/ 10</small></div>
-          <div class="small" style="color:var(--accent)">{{ scored_rows[0].name }}</div>
+    <div class="result-hero rise{{ ' with-gauge' if scored_rows else '' }}">
+      {% if scored_rows %}
+      <div class="gauge-cell">
+        <div class="gauge">
+          <svg width="136" height="136" viewBox="0 0 136 136" aria-hidden="true">
+            <defs><linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#2d9cdb"/><stop offset="100%" stop-color="#2dc3c3"/>
+            </linearGradient></defs>
+            <circle class="track" cx="68" cy="68" r="58" fill="none" stroke-width="11"/>
+            <circle class="fill" id="gaugeFill" cx="68" cy="68" r="58" fill="none" stroke-width="11"
+                    stroke-dasharray="364.4" stroke-dashoffset="364.4"
+                    data-frac="{{ '%.4f'|format(scored_rows[0].score / 10) }}"/>
+          </svg>
+          <div class="readout">
+            <b data-count-to="{{ '%.1f'|format(scored_rows[0].score) }}">0.0</b>
+            <span>out of 10</span>
+          </div>
         </div>
-        {% endif %}
+        <div>
+          <div class="what">Best of yours</div>
+          <div class="who">{{ scored_rows[0].name }}</div>
+        </div>
+      </div>
+      {% endif %}
+      <div class="stat-cells">
         {% if result.ranking %}
-        <div class="summary-cell">
+        <div>
           <div class="k">Where that lands</div>
           <div class="v">{{ result.ranking.rank|ordinal }}<small>of {{ result.ranking.of }}</small></div>
-          <div class="small muted">ahead of {{ result.ranking.beats }} of the {{ result.ranking.references }} known {{ iso.label }} inhibitors</div>
+          <div class="d">Ahead of {{ result.ranking.beats }} of the {{ result.ranking.references }} known {{ iso.label }} inhibitors.</div>
         </div>
         {% endif %}
-        <div class="summary-cell">
+        <div>
           <div class="k">Orally drug-like</div>
           <div class="v">{{ passing|length }}<small>of {{ result.novels|length }} yours</small></div>
-          <div class="small muted">Lipinski, at most one violation</div>
+          <div class="d">Lipinski&rsquo;s Rule of 5, at most one violation.</div>
+        </div>
+        <div>
+          <div class="k">Scored against</div>
+          <div class="v" style="font-size:1.1rem">{{ iso.label }}<small>{{ result.structure.pdb_id }}</small></div>
+          <div class="d">{% if result.scored %}R&sup2; {{ '%.2f'|format(iso.test_r2) }} on held-out molecules of this isoform, from {{ '{:,}'.format(iso.measurements) }} measured.{% else %}Potency withheld for this isoform.{% endif %}</div>
         </div>
       </div>
-
-      {% if chart_rows %}
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Side by side</h2>
-          <span class="note">Every molecule on one 0&ndash;10 axis.</span>
-        </div>
-        <div class="panel-body">
-          <div class="cmp-axis" aria-hidden="true">
-            <i style="left:0">0</i><i class="mid" style="left:50%">5 &middot; typical known inhibitor</i><i class="end" style="left:100%">10</i>
-          </div>
-          <div class="cmp-rows">
-            {% for row in chart_rows %}
-            <div class="cmp-row {{ row.kind }}">
-              <span class="cmp-name" title="{{ row.name }}">{{ row.name }}</span>
-              <span class="cmp-track"><span class="cmp-bar" style="width:{{ (row.score * 10)|round(1) }}%"></span></span>
-              <span class="cmp-val num">{{ '%.1f'|format(row.score) }}</span>
-            </div>
-            {% endfor %}
-          </div>
-          <div class="cmp-key">
-            <span><span class="swatch" style="background:var(--accent)"></span>yours</span>
-            <span><span class="swatch" style="background:var(--ref)"></span>known {{ iso.label }} inhibitors</span>
-            <span>Every bar is the model&rsquo;s own prediction, the known inhibitors included, so the comparison is like for like.</span>
-          </div>
-        </div>
-      </div>
-      {% endif %}
-
-      <div class="panel">
-        <div class="panel-head">
-          <h2>All molecules</h2>
-          <span class="note">Click a heading to sort.</span>
-          <div class="seg" role="group" aria-label="Filter rows">
-            <button type="button" class="on" data-filter="all">All</button>
-            <button type="button" data-filter="candidate">Yours</button>
-            <button type="button" data-filter="reference">Known</button>
-          </div>
-        </div>
-        <div class="table-scroll">
-          <table id="resultTable">
-            <thead>
-              <tr>
-                <th style="width:110px">Structure</th>
-                <th data-sort="text">Molecule</th>
-                <th data-sort="num" class="desc" style="width:170px">Score /10</th>
-                <th data-sort="num" class="r" style="width:106px">Potency</th>
-                <th data-sort="num" style="width:172px">Drug-likeness</th>
-                <th style="width:86px"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for row in all_rows %}
-              <tr data-kind="{{ row.kind }}"
-                  class="{{ row.kind }}{% if row.kind == 'candidate' and row.score is not none and row.name == scored_rows[0].name %} best{% endif %}">
-                <td><canvas class="mol" data-smiles="{{ row.smiles }}" width="100" height="52"></canvas></td>
-                <td data-v="{{ row.name }}">
-                  <div class="cand-name">
-                    <span class="tag {{ 'tag-you' if row.kind == 'candidate' else 'tag-ref' }}">{{ 'yours' if row.kind == 'candidate' else 'known' }}</span>
-                    {{ row.name }}
-                  </div>
-                  <div class="cand-sub">
-                    {% if row.kind == 'reference' %}{{ row.provenance }} &middot; {% endif %}
-                    {% if row.chembl_id %}<a href="https://www.ebi.ac.uk/chembl/compound_report_card/{{ row.chembl_id }}/" rel="noopener">ChEMBL</a>{% endif %}
-                    {% if row.PubChem_Link %}<a href="{{ row.PubChem_Link }}" rel="noopener">PubChem</a>{% endif %}
-                  </div>
-                </td>
-                <td class="score-cell" data-v="{{ row.score if row.score is not none else -1 }}">
-                  {% if row.score is not none %}
-                    <span class="score-v">{{ '%.1f'|format(row.score) }}<small> / 10</small></span>
-                    <div class="tbar"><i style="width:{{ (row.score * 10)|round(1) }}%"></i></div>
-                    <div class="score-why">stronger than {{ row.percentile }}% of known {{ iso.label }} inhibitors</div>
-                  {% else %}
-                    <span class="withheld">not scored</span>
-                  {% endif %}
-                </td>
-                <td class="r" data-v="{{ row.Predicted_pIC50 }}">
-                  <span class="num">{{ '{:,.0f}'.format(row.IC50_nM) if row.IC50_nM >= 1 else '%.2f'|format(row.IC50_nM) }}</span><small class="muted"> nM</small>
-                  <div class="cand-sub num">pAff {{ '%.2f'|format(row.Predicted_pIC50) }}</div>
-                </td>
-                <td data-v="{{ row.ADMET_QED }}">
-                  <div class="lip">
-                    {% for c in row.Lipinski %}
-                    <i class="{{ '' if c.passed else 'fail' }}" title="{{ c.name }} {{ c.value }} (limit {{ c.limit }})">{{ c.short }} {{ c.value }}</i>
-                    {% endfor %}
-                  </div>
-                  <div class="lip-verdict">
-                    {% if row.Violations == 0 %}<b>all 4 rules pass</b>
-                    {% elif row.Lipinski_Pass %}<b>1 violation, still drug-like</b>
-                    {% else %}<b class="bad">{{ row.Violations }} violations</b>{% endif %}
-                    &middot; QED {{ '%.2f'|format(row.ADMET_QED) }}
-                  </div>
-                </td>
-                <td>
-                  {% if view and view.site %}
-                  <button type="button" class="btn-ghost dock-btn" data-smiles="{{ row.smiles }}" data-name="{{ row.name }}">Dock</button>
-                  {% endif %}
-                </td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-        <div class="panel-body panel-split small muted">{{ result.reference_note }}</div>
-      </div>
-
-      {% if not result.scored %}
-      <div class="message message-warn" style="margin-top:14px"><strong>Potency withheld for {{ iso.label }}.</strong> {{ result.scale }}</div>
-      {% endif %}
-      {% if result.skipped %}
-      <div class="message message-warn" style="margin-top:14px"><strong>Skipped:</strong> {{ result.skipped|join(', ') }}. These could not be parsed as SMILES.</div>
-      {% endif %}
     </div>
+
+    {% if chart_rows %}
+    <div class="panel rise" style="--i:1">
+      <div class="panel-head">
+        <h2>Side by side</h2>
+        <span class="note">Every molecule on one 0&ndash;10 axis.</span>
+      </div>
+      <div class="panel-body">
+        <div class="cmp-axis" aria-hidden="true">
+          <i style="left:0">0</i><i class="mid" style="left:50%">5 &middot; typical known inhibitor</i><i class="end" style="left:100%">10</i>
+        </div>
+        <div class="cmp-rows">
+          {% for row in chart_rows %}
+          <div class="cmp-row {{ row.kind }}">
+            <span class="cmp-name" title="{{ row.name }}">{{ row.name }}</span>
+            <span class="cmp-track"><span class="cmp-bar" style="--i:{{ loop.index }}" data-width="{{ (row.score * 10)|round(1) }}"></span></span>
+            <span class="cmp-val">{{ '%.1f'|format(row.score) }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="cmp-key">
+          <span><span class="swatch" style="background:var(--accent)"></span>yours</span>
+          <span><span class="swatch" style="background:var(--ref)"></span>known {{ iso.label }} inhibitors</span>
+          <span>Every bar is the model&rsquo;s own prediction, the known inhibitors included, so the comparison is like for like.</span>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="panel rise" style="--i:2">
+      <div class="panel-head">
+        <h2>All molecules</h2>
+        <span class="note">Click a heading to sort.</span>
+        <div class="seg" role="group" aria-label="Filter rows">
+          <button type="button" class="on" data-filter="all">All</button>
+          <button type="button" data-filter="candidate">Yours</button>
+          <button type="button" data-filter="reference">Known</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table id="resultTable">
+          <thead>
+            <tr>
+              <th style="width:164px">Structure</th>
+              <th data-sort="text">Molecule</th>
+              <th data-sort="num" class="desc" style="width:176px">Score /10</th>
+              <th data-sort="num" class="r" style="width:112px">Potency</th>
+              <th data-sort="num" style="width:214px">Drug-likeness</th>
+              <th style="width:88px"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in all_rows %}
+            <tr data-kind="{{ row.kind }}"
+                class="{{ row.kind }}{% if row.kind == 'candidate' and row.score is not none and row.name == scored_rows[0].name %} best{% endif %}">
+              <td>
+                {% set drawing = row.smiles|depiction %}
+                {% if drawing %}<div class="mol" role="img" aria-label="Structure of {{ row.name }}">{{ drawing }}</div>
+                {% else %}<span class="mol-fallback">{{ row.smiles }}</span>{% endif %}
+              </td>
+              <td data-v="{{ row.name }}">
+                <div class="cand-name">
+                  <span class="tag {{ 'tag-you' if row.kind == 'candidate' else 'tag-ref' }}">{{ 'yours' if row.kind == 'candidate' else 'known' }}</span>
+                  {{ row.name }}
+                </div>
+                <div class="cand-sub">
+                  {% if row.kind == 'reference' %}{{ row.provenance }} &middot; {% endif %}
+                  {% if row.chembl_id %}<a href="https://www.ebi.ac.uk/chembl/compound_report_card/{{ row.chembl_id }}/" rel="noopener">ChEMBL</a>{% endif %}
+                  {% if row.PubChem_Link %}<a href="{{ row.PubChem_Link }}" rel="noopener">PubChem</a>{% endif %}
+                </div>
+              </td>
+              <td class="score-cell" data-v="{{ row.score if row.score is not none else -1 }}">
+                {% if row.score is not none %}
+                  <span class="score-v">{{ '%.1f'|format(row.score) }}<small> / 10</small></span>
+                  <div class="tbar"><i style="--i:{{ loop.index }}" data-width="{{ (row.score * 10)|round(1) }}"></i></div>
+                  <div class="score-why">stronger than {{ row.percentile }}% of known {{ iso.label }} inhibitors</div>
+                {% else %}
+                  <span class="withheld">not scored</span>
+                {% endif %}
+              </td>
+              <td class="r" data-v="{{ row.Predicted_pIC50 }}">
+                <span class="num">{{ '{:,.0f}'.format(row.IC50_nM) if row.IC50_nM >= 1 else '%.2f'|format(row.IC50_nM) }}</span><small class="muted"> nM</small>
+                <div class="cand-sub num">pAff {{ '%.2f'|format(row.Predicted_pIC50) }}</div>
+              </td>
+              <td data-v="{{ row.ADMET_QED }}">
+                <div class="lip">
+                  {% for c in row.Lipinski %}
+                  <i class="{{ '' if c.passed else 'fail' }}" title="{{ c.name }} {{ c.value }} (limit {{ c.limit }})">{{ c.short }} {{ c.value }}</i>
+                  {% endfor %}
+                  {% if row.TPSA is not none %}<i title="Topological polar surface area">TPSA {{ '%.0f'|format(row.TPSA) }}</i>{% endif %}
+                </div>
+                <div class="lip-verdict">
+                  {% if row.Violations == 0 %}<b>all 4 rules pass</b>
+                  {% elif row.Lipinski_Pass %}<b>1 violation, still drug-like</b>
+                  {% else %}<b class="bad">{{ row.Violations }} violations</b>{% endif %}
+                  &middot; QED {{ '%.2f'|format(row.ADMET_QED) }}
+                </div>
+              </td>
+              <td>
+                {% if view and view.site %}
+                <button type="button" class="btn-ghost dock-btn" data-smiles="{{ row.smiles }}" data-name="{{ row.name }}">Dock</button>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="panel-body panel-split small muted">{{ result.reference_note }}</div>
+    </div>
+
+    {% if not result.scored %}
+    <div class="message message-warn" style="margin-top:16px"><strong>Potency withheld for {{ iso.label }}.</strong> {{ result.scale }}</div>
+    {% endif %}
+    {% if result.skipped %}
+    <div class="message message-warn" style="margin-top:16px"><strong>Skipped:</strong> {{ result.skipped|join(', ') }}. These could not be parsed as SMILES.</div>
+    {% endif %}
   </section>
   {% endif %}
 
@@ -663,7 +923,7 @@ dialog::backdrop { background: rgba(16,18,24,.6); }
           inhibitors. 3.2 means stronger than only 32% of them, so weaker than most of
           them. It says nothing about safety, selectivity, or whether the molecule can
           be made.
-          <div class="scale-bar" style="margin-top:8px">
+          <div class="scale-bar" style="margin-top:10px">
             <span style="background:var(--surface-3)"></span><span style="background:var(--accent-soft)"></span>
             <span style="background:var(--accent-line)"></span><span style="background:var(--accent-dim)"></span><span style="background:var(--accent)"></span>
           </div>
@@ -678,7 +938,11 @@ dialog::backdrop { background: rgba(16,18,24,.6); }
           amber when it breaks its limit. Lipinski&rsquo;s own formulation tolerates one
           violation, which is why a molecule failing a single rule still counts as
           drug-like. <b>QED</b> rolls the same idea into one 0&ndash;1 number, where 0.5 and
-          above is typical of marketed oral drugs.</div>
+          above is typical of marketed oral drugs. <b>TPSA</b>, alongside them, is the
+          polar surface area in &#8491;&sup2;, which governs whether a molecule can cross a
+          membrane; it is measured from the structure, not part of the four rules.</div>
+        <div>Every structure drawing in the table is rendered by RDKit from the same
+          parsed molecule the model scored, so what you see is what was screened.</div>
         {% if result and result.scored %}<div class="small">{{ result.scale }}</div>{% endif %}
       </div>
     </details>
@@ -721,6 +985,13 @@ dialog::backdrop { background: rgba(16,18,24,.6); }
   </div>
 </main>
 
+<footer class="foot">
+  <div class="wrap">
+    <span><b>CA-Predictor</b> &mdash; structures from the RCSB PDB, activities from ChEMBL, annotation from UniProt.</span>
+    <span>Research tool. Not for clinical use.</span>
+  </div>
+</footer>
+
 <dialog id="dockDialog" aria-labelledby="dockTitle">
   <div class="dialog-head">
     <h2 id="dockTitle">Docking</h2>
@@ -745,6 +1016,8 @@ function showOverlay(text) {
 (function () {
   "use strict";
 
+  var REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   function escapeHtml(t) {
     return String(t).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -756,30 +1029,95 @@ function showOverlay(text) {
     if (el) el.addEventListener("click", function () { handler(el); });
   }
 
-  /* 2D depictions: RDKit's drawing module needs X11 libraries the serverless
-     runtime does not have, so structures are drawn in the browser. */
   window.addEventListener("load", function () {
-    if (window.SmilesDrawer) {
-      var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      var drawer = new SmilesDrawer.Drawer({ width: 100, height: 52, bondThickness: 0.9, padding: 2 });
-      document.querySelectorAll("canvas.mol").forEach(function (canvas) {
-        SmilesDrawer.parse(canvas.dataset.smiles, function (tree) {
-          drawer.draw(tree, canvas, dark ? "dark" : "light");
-        }, function () {
-          var span = document.createElement("span");
-          span.className = "mol-fallback";
-          span.textContent = canvas.dataset.smiles;
-          canvas.replaceWith(span);
-        });
-      });
-    }
     initSiteViewer();
+    playBars();
+    countUp();
+  });
+
+  /* ── Animations driven by the real numbers already in the markup ── */
+  function playBars() {
+    var bars = document.querySelectorAll("[data-width]");
+    if (!bars.length) return;
+    requestAnimationFrame(function () {
+      bars.forEach(function (bar) { bar.style.width = bar.dataset.width + "%"; });
+    });
+    var gauge = document.getElementById("gaugeFill");
+    if (gauge) {
+      var circumference = 364.4;
+      var offset = circumference * (1 - parseFloat(gauge.dataset.frac));
+      requestAnimationFrame(function () { gauge.style.strokeDashoffset = String(offset); });
+    }
+  }
+
+  function countUp() {
+    document.querySelectorAll("[data-count-to]").forEach(function (el) {
+      var target = parseFloat(el.dataset.countTo);
+      if (isNaN(target)) return;
+      if (REDUCED) { el.textContent = target.toFixed(1); return; }
+      var started = null, duration = 950;
+      function frame(now) {
+        if (started === null) started = now;
+        var p = Math.min(1, (now - started) / duration);
+        var eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = (target * eased).toFixed(1);
+        if (p < 1) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  /* ── Light / dark ──
+     The system preference is the default; choosing one pins it for this
+     browser. The label names the theme the button would switch you to. */
+  function isDark() {
+    var chosen = document.documentElement.dataset.theme;
+    return chosen ? chosen === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+  function paintToggle() {
+    var icon = document.getElementById("themeIcon");
+    var label = document.getElementById("themeLabel");
+    var button = document.getElementById("themeToggle");
+    if (!icon || !label || !button) return;
+    var dark = isDark();
+    icon.innerHTML = dark ? "&#9728;" : "&#9789;";
+    label.textContent = dark ? "Light" : "Dark";
+    button.setAttribute("aria-pressed", String(dark));
+    button.setAttribute("aria-label", dark ? "Switch to the light palette" : "Switch to the dark palette");
+  }
+  paintToggle();
+  bind("themeToggle", function () {
+    var next = isDark() ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("ca-theme", next); } catch (e) { /* not persisted */ }
+    paintToggle();
   });
 
   /* ── Step 2 conveniences ── */
+  var box = document.getElementById("smiles_input");
+
+  function updateCount() {
+    var label = document.getElementById("lineCount");
+    if (!label || !box) return;
+    var n = box.value.split("\n").filter(function (l) { return l.trim(); }).length;
+    label.textContent = n ? n + (n === 1 ? " molecule ready" : " molecules ready") : "";
+  }
+  if (box) { box.addEventListener("input", updateCount); updateCount(); }
+
   bind("btnExamples", function () {
-    var box = document.getElementById("smiles_input");
-    if (box) { box.value = EXAMPLES; box.focus(); }
+    if (box) { box.value = EXAMPLES; box.focus(); updateCount(); }
+  });
+  bind("btnClear", function () {
+    if (box) { box.value = ""; box.focus(); updateCount(); }
+  });
+  document.querySelectorAll(".add-example").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (!box) return;
+      var line = b.dataset.name + ", " + b.dataset.smiles;
+      if (box.value.split("\n").some(function (l) { return l.trim() === line; })) return;
+      box.value = (box.value.replace(/\s+$/, "") + "\n" + line).replace(/^\n/, "");
+      updateCount();
+    });
   });
 
   bind("btnPocket", function (el) {
@@ -836,32 +1174,33 @@ function showOverlay(text) {
 
   /* ── The structure, with the docking site highlighted ── */
   var siteViewer = null, spinning = false, boxShown = true, boxShape = null;
+  var C = { protein: "#7f93ab", proteinFar: "#4e6075", zinc: "#d79214",
+            triad: "#2dc3c3", pocket: "#c1689c", box: "#e05a3f", label: "#0a6fa8" };
 
   function initSiteViewer() {
     var host = document.getElementById("viewer3d");
     if (!host || !window.$3Dmol || !STRUCTURE || !STRUCTURE.site) return;
     var site = STRUCTURE.site;
-    var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
 
-    siteViewer = $3Dmol.createViewer(host, { backgroundColor: dark ? "#1d2130" : "white" });
+    siteViewer = $3Dmol.createViewer(host, { backgroundColor: "#071a2b" });
     $3Dmol.download("pdb:" + STRUCTURE.pdb_id, siteViewer, {}, function () {
       var chain = site.chain;
-      siteViewer.setStyle({}, { cartoon: { color: "#c2c7d4", opacity: 0.5 } });
-      siteViewer.setStyle({ chain: chain }, { cartoon: { color: "#98a0b4", opacity: 0.9 } });
+      siteViewer.setStyle({}, { cartoon: { color: C.proteinFar, opacity: 0.45 } });
+      siteViewer.setStyle({ chain: chain }, { cartoon: { color: C.protein, opacity: 0.92 } });
 
       // The pocket lining, then the histidine triad over it, then the zinc.
       var pocket = site.pocket_residues.map(function (r) { return parseInt(r.number, 10); });
       siteViewer.addStyle({ chain: chain, resi: pocket },
-        { stick: { radius: 0.12, color: "#c0558a" } });
+        { stick: { radius: 0.12, color: C.pocket } });
       var triad = site.coordinating_residues.map(function (r) { return parseInt(r.number, 10); });
       siteViewer.addStyle({ chain: chain, resi: triad },
-        { stick: { radius: 0.2, color: "#5b51e8" } });
-      siteViewer.addStyle({ resn: "ZN" }, { sphere: { color: "#c77c12", radius: 0.95 } });
+        { stick: { radius: 0.2, color: C.triad } });
+      siteViewer.addStyle({ resn: "ZN" }, { sphere: { color: C.zinc, radius: 0.95 } });
 
       site.coordinating_residues.forEach(function (r) {
         siteViewer.addLabel(r.name + r.number, {
           position: { x: 0, y: 0, z: 0 }, inFront: true, showBackground: true,
-          backgroundColor: "#4338ca", backgroundOpacity: 0.78, fontColor: "white",
+          backgroundColor: C.label, backgroundOpacity: 0.8, fontColor: "white",
           fontSize: 10, alignment: "center"
         }, { chain: chain, resi: parseInt(r.number, 10), atom: r.atom });
       });
@@ -877,7 +1216,7 @@ function showOverlay(text) {
     boxShape = siteViewer.addBox({
       center: { x: c[0], y: c[1], z: c[2] },
       dimensions: { w: d[0], h: d[1], d: d[2] },
-      wireframe: true, color: "#d94f4f", linewidth: 2
+      wireframe: true, color: C.box, linewidth: 2
     });
     siteViewer.render();
   }
@@ -947,30 +1286,29 @@ function showOverlay(text) {
     body.innerHTML =
       '<div id="poseViewer"></div>' +
       '<div class="viewer-legend">' +
-        '<span><span class="swatch" style="background:#98a0b4"></span>receptor</span>' +
-        '<span><span class="swatch" style="background:#5b51e8"></span>docked pose</span>' +
-        '<span><span class="swatch" style="background:#c77c12"></span>zinc</span>' +
+        '<span><span class="swatch" style="background:#7f93ab"></span>receptor</span>' +
+        '<span><span class="swatch" style="background:#2dc3c3"></span>docked pose</span>' +
+        '<span><span class="swatch" style="background:#d79214"></span>zinc</span>' +
       "</div>" +
-      '<p class="small muted" style="margin-top:12px">' + escapeHtml(data.isoform) +
+      '<p class="small muted" style="margin-top:14px">' + escapeHtml(data.isoform) +
         " &middot; " + escapeHtml(data.target_pdb) + " &middot; scored with " +
         escapeHtml(data.scoring) + " &middot; <b>" + coordinating + " of " +
         data.poses.length + "</b> poses coordinate the zinc" +
         (data.has_sulfonamide ? "" : " &middot; this molecule has no sulfonamide group") +
       "</p>" +
-      '<div class="table-scroll" style="margin-top:10px"><table><thead><tr>' +
+      '<div class="table-scroll" style="margin-top:12px"><table><thead><tr>' +
         '<th style="width:48px">Pose</th><th class="r" style="width:92px">Score</th>' +
-        '<th style="width:210px">Sulfonamide N to Zn</th><th>Contact residues</th>' +
+        '<th style="width:214px">Sulfonamide N to Zn</th><th>Contact residues</th>' +
         '<th style="width:84px"></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
 
     var byRank = {};
     data.poses.forEach(function (p) { byRank[p.rank] = p; });
 
     if (window.$3Dmol) {
-      var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      poseViewer = $3Dmol.createViewer("poseViewer", { backgroundColor: dark ? "#1d2130" : "white" });
+      poseViewer = $3Dmol.createViewer("poseViewer", { backgroundColor: "#071a2b" });
       $3Dmol.download("pdb:" + data.target_pdb, poseViewer, {}, function () {
-        poseViewer.setStyle({}, { cartoon: { color: "#98a0b4", opacity: 0.6 } });
-        poseViewer.addStyle({ resn: "ZN" }, { sphere: { color: "#c77c12", radius: 0.95 } });
+        poseViewer.setStyle({}, { cartoon: { color: C.protein, opacity: 0.55 } });
+        poseViewer.addStyle({ resn: "ZN" }, { sphere: { color: C.zinc, radius: 0.95 } });
         showPose(data.poses[0]);
       });
     }
@@ -983,7 +1321,7 @@ function showOverlay(text) {
     if (!poseViewer || !pose) return;
     if (poseModel) poseViewer.removeModel(poseModel);
     poseModel = poseViewer.addModel(pose.pose_pdb, "pdb");
-    poseViewer.setStyle({ model: poseModel }, { stick: { radius: 0.18, color: "#5b51e8" } });
+    poseViewer.setStyle({ model: poseModel }, { stick: { radius: 0.18, color: C.triad } });
     poseViewer.zoomTo({ model: poseModel });
     poseViewer.zoom(0.6);
     poseViewer.render();
@@ -998,7 +1336,9 @@ function showOverlay(text) {
       button.disabled = true;
       button.innerHTML = '<span class="spinner"></span>';
       title.textContent = "Docking " + button.dataset.name + " into " + STRUCTURE.pdb_id;
-      body.innerHTML = '<p class="muted"><span class="spinner"></span> Preparing the receptor, ' +
+      body.innerHTML =
+        '<div class="skeleton" style="height:320px"></div>' +
+        '<p class="muted small" style="margin-top:14px"><span class="spinner"></span> Preparing the receptor, ' +
         "building the zinc maps and searching. Up to a minute the first time for a structure.</p>";
       dialog.showModal();
 

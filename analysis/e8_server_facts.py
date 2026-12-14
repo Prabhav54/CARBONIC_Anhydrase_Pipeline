@@ -52,7 +52,6 @@ N_DOCK = 3
 # False means it must not.
 INTERFACE_CLAIMS = {
     "loads a 3Dmol viewer": (True, r"3Dmol(-min)?\.js"),
-    "depicts molecules in 2D": (True, r"[Ss]milesDrawer|smiles-drawer"),
     "names the twelve isoforms": (True, r"CA XIV"),
     "says a withheld isoform is not scored": (True, r"withheld|not scored|cannot"),
     "offers a molecular sketcher": (False, r"ketcher|jsme|JSME|marvinjs"),
@@ -61,6 +60,16 @@ INTERFACE_CLAIMS = {
     "claims molecular dynamics": (False, r"molecular dynamics|OpenMM"),
     "claims ADMET beyond QED and Lipinski": (False, r"ADMET prediction|toxicity prediction"),
     "names the score as pIC50": (False, r"pIC50"),
+}
+
+# Claims that can only be checked on a page that has molecules on it, so they
+# are matched against the /predict response rather than the home page. The 2D
+# depiction lives here because the home page has nothing to depict: checking it
+# on the home page could only ever confirm that a drawing library was loaded,
+# not that a molecule was actually drawn.
+RESULT_CLAIMS = {
+    "depicts each molecule in 2D": (True, r'class="mol"'),
+    "falls back to raw SMILES text for any molecule": (False, r'class="mol-fallback"'),
 }
 
 
@@ -186,6 +195,7 @@ def main():
                 f"{base}/predict",
                 {"target_pdb": STRUCTURE, "smiles_input": "\n".join(candidates)})
             times.append(t)
+        result_html = body.decode("utf-8", "replace")
         values[f"predict_{label}"] = {
             "n_candidates": len(candidates),
             "status": status,
@@ -193,6 +203,19 @@ def main():
             "timing": spread(times),
         }
         print(f"  {status}, median {spread(times)['median_s']}s")
+
+    # 4b. Claims that need a page with molecules on it, checked on the last
+    #     result page fetched above.
+    result_checks = {}
+    for claim, (should_be_present, pattern) in RESULT_CLAIMS.items():
+        found = bool(re.search(pattern, result_html))
+        result_checks[claim] = {
+            "expected_present": should_be_present,
+            "found": found,
+            "ok": found == should_be_present,
+        }
+    values["result_claims"] = result_checks
+    values["result_claims_failed"] = [k for k, v in result_checks.items() if not v["ok"]]
 
     # 5. Docking. The first call pays receptor preparation and map building if
     #    the instance has not seen this structure; later calls should not.

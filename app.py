@@ -10,9 +10,10 @@ import json
 import os
 
 from flask import Flask, jsonify, render_template, request
+from markupsafe import Markup
 
 from src.logger import logging
-from src.pipeline import isoforms, predict_pipeline, receptor_prep, structure_view
+from src.pipeline import depict, isoforms, predict_pipeline, receptor_prep, structure_view
 from src.pipeline.docking_engine import get_engine
 from src.pipeline.rcsb import StructureError
 
@@ -53,6 +54,13 @@ def ordinal(value):
     return f"{number}{ {1: 'st', 2: 'nd', 3: 'rd'}.get(number % 10, 'th') }"
 
 
+@app.template_filter("depiction")
+def depiction(smiles):
+    """The molecule drawn as inline SVG, or nothing if it cannot be parsed."""
+    markup = depict.svg(smiles)
+    return Markup(markup) if markup else ""
+
+
 def parse_candidates(raw):
     """Splits a textarea of SMILES (one per line, optional `name, smiles`)."""
     candidates = []
@@ -78,6 +86,7 @@ def page(**extra):
         "isoforms": isoforms.all_isoforms(),
         "family_measurements": isoforms.family_measurements(),
         "example_smiles": EXAMPLE_SMILES,
+        "example_candidates": EXAMPLE_CANDIDATES,
         "suggested": SUGGESTED_STRUCTURES,
         "target_pdb": "",
         "smiles_input": "",
